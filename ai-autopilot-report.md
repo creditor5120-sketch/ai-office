@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the 3D office initialization error by correcting the `officeTeams` and `officeDeskSlots` population logic.
+- 요약: Implement the representative-to-Alex routing contract and verify it with a regression test.
 
 ## 판단 근거
 
-The previous implementation had a mismatch between the `officeTeams` array and the `officeDeskSlots` population, causing the `officeAudit.deskCount` to potentially deviate from the expected 31. This patch ensures the desk slots are correctly mapped from the teams, maintaining the integrity of the 3D office layout and the smoke test requirements.
+The routing contract requires that selecting the CEO (단테) in the 3D office routes the task to the COO (알렉스). This patch updates the `selectAvatar` and `submitSelectedTask` logic in `office3d.html` to enforce this routing and adds a smoke test to verify the payload structure.
 
