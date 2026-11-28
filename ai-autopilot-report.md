@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Implement idempotent task resumption and audit history restoration in the 3D office.
+- 요약: Fix the representative decision panel's approval gate logic to correctly handle partial completion states.
 
 ## 판단 근거
 
-The 3D office lacked the ability to recover interrupted tasks or restore detailed audit history from the server, which is critical for the 'Priority 3' and 'Priority 4' backlog items. This patch adds the necessary logic to handle pending task recovery and fetch/render task audit history from the API, ensuring the 3D UI remains consistent with the workflow engine's state.
+The `evaluateRepresentativeRelease` function in `office3d.html` was missing a check for the 'PARTIAL_COMPLETED' status, which could allow a representative to approve a task that is not fully finished. This patch ensures that any task with a 'PARTIAL_COMPLETED' status is correctly blocked from final approval, aligning the UI gate with the server-side logic.
 
