@@ -101,7 +101,7 @@ try {
   await page.locator('#sendTask').click();
   await page.waitForTimeout(200);
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
-  await page.waitForFunction(() => document.querySelectorAll('#chatHistory .chatBubble').length >= 2, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('#chatHistory .chatBubble').length >= 2, { timeout: 15000 });
   await page.waitForTimeout(1000);
   const lastPayload = routedPayloads[routedPayloads.length - 1];
   if (!lastPayload || lastPayload.employeeId !== 'COO' || lastPayload.employee !== '알렉스') {

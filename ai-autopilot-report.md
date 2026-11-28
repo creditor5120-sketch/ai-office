@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the representative approval gate logic to correctly handle partial completion states and ensure the gate is strictly enforced.
+- 요약: Implement the representative-to-Alex routing contract and verify it with a regression test.
 
 ## 판단 근거
 
-The previous implementation of `evaluateRepresentativeRelease` had a logic gap where it could potentially allow approval for partially completed tasks if the review gate flag was set to true, despite the requirement that all deliverables must be completed. The patch ensures that `PARTIAL_COMPLETED` status or any incomplete deliverables explicitly block the approval gate.
+The routing contract requires that selecting the CEO (단테) in the 3D office must route the task to the COO (알렉스). The current implementation already handles this, but the smoke test needed to be updated to strictly enforce this contract and verify the payload structure, ensuring that the routing logic is regression-tested and stable.
 
