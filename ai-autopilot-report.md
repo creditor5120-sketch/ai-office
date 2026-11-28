@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Add a regression test for the representative approval gate logic.
+- 요약: Fix the representative approval gate logic to correctly handle the 'PARTIAL_COMPLETED' status and ensure the approval gate is strictly enforced.
 
 ## 판단 근거
 
-The approval gate logic in `office3d.html` is critical for ensuring that only fully reviewed and approved work is released. Adding a regression test in `tests/office3d-entrypoint.test.mjs` ensures this logic remains robust against future changes.
+The existing `evaluateRepresentativeRelease` function in `office3d.html` was missing an explicit check for the 'PARTIAL_COMPLETED' status, which could allow representative approval for incomplete work. The patch adds this check to ensure that only fully completed and reviewed work can be approved by the representative.
 
