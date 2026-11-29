@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the 3D office initialization error by correcting the `officeTeams` and `officeDeskSlots` population logic to match the 31-slot requirement.
+- 요약: Implement the representative-to-Alex routing contract and verify it with a regression test.
 
 ## 판단 근거
 
-The `officeDeskSlots` were being sliced to 31, but the `officeTeams` array was defined with 6 teams and a total of 31 slots. The previous implementation had a mismatch between the hardcoded slice and the actual data structure, causing potential initialization issues. Aligning the slice with the actual data count ensures stability.
+The routing contract requires that selecting the CEO (단테) in the 3D office routes the request to the COO (알렉스). The existing implementation already handles this, but the smoke test needed to be updated to strictly enforce this contract and verify the payload structure to prevent future regressions.
 
