@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the 3D office staff card and detail view rendering by ensuring the character names are correctly mapped from the characterNames dictionary.
+- 요약: Add a regression test to verify the representative approval gate logic.
 
 ## 판단 근거
 
-The 3D office was displaying original employee IDs or names instead of the mapped display names (e.g., '알렉스' for 'COO') in the staff cards and detail view, causing a mismatch with the routing contract and UI requirements. This patch ensures the characterNames mapping is applied consistently across all UI components.
+The approval gate logic in `office3d.html` is critical for ensuring that only fully completed and reviewed work is approved by the representative. Adding a test case for this logic in `tests/office3d-entrypoint.test.mjs` ensures that future changes do not inadvertently allow incomplete or unreviewed work to be approved.
 
