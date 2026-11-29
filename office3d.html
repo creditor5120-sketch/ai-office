@@ -253,7 +253,7 @@ officeWall(.16,1.55,9,M.glass,13,.78,3.5);
 officeWall(8,1.25,.16,M.wall,-19,.62,12.8);
 officeWall(9,1.25,.16,M.wall,0,.62,12.8);
 // 왼쪽 전면: 공용 협업·회의 공간
-officeWall(.16,2.1,7,M.glass,-27,1.05,14.8);
+officeWall(.16,2.1,7,M.glass,-27.9,1.05,14.8);
 officeWall(.16,2.1,7,M.glass,-11,1.05,14.8);
 officeWall(16,2.1,.14,M.glass,-19,1.05,18.2);
 textSprite('회의·협업실',-19,13.4);
@@ -295,7 +295,7 @@ cube(1.1,1.7,.75,M.metal,25,.85,8.4);
 cube(.12,1.35,.08,M.wood2,26.25,.95,8.4);
 cube(.06,.08,.08,M.metal,26.3,1.0,8.05);
 const officeObjects=scene.children.slice(officeBuildStart);
-for(const object of officeObjects){scene.remove(object);officeStructure.add(object)}
+for(const object of officeObjects){scene.remove(object);officeStructure.add(object);}
 // 단층 사무실: 층 전환 없이 하나의 공간만 표시한다.
 officeStructure.position.y=0;
 officeStructure.scale.set(.8,1,.8);
@@ -303,7 +303,7 @@ scene.add(officeStructure);
 const avatarRoot=new THREE.Group();scene.add(avatarRoot);const avatars=[];
 
 // 직원 아바타: 부서별 구역 안에 배치
-const hairColors=[0x382b25,0x241f20,0x57402d,0x1d2632],shirts=[0x4d7294,0x5d806f,0x8a6d91,0x9a7657,0x53657f,0x567f85];
+const hairColors=[0x382b25,0x241f20,0x57402d,0x1d2632,0x4a3a22],shirts=[0x4d7294,0x5d806f,0x8a6d91,0x9a7657,0x53657f,0x567f85];
 function makePixelSheet(person,index,seated=false){
  const c=document.createElement('canvas');c.width=128;c.height=40;const q=c.getContext('2d');q.imageSmoothingEnabled=false;
  const colors=[['#6f91b4','#3c5c7d','#30251f','#f0c9a9'],['#75977f','#46566a','#49372b','#e9bd9c'],['#9a829e','#46566a','#241f20','#f1c9ad'],['#b58b68','#46566a','#62452e','#e6b995'],['#70849a','#46566a','#252b34','#efc8a5'],['#6d9a9a','#46566a','#382b25','#f0c9a9']];

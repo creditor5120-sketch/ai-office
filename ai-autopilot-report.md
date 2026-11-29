@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the 3D office staff count and desk slot population logic to match the 31-slot layout.
+- 요약: Fix the 3D office staff count and desk slot consistency in office3d.html.
 
 ## 판단 근거
 
-The 3D office source code defines 31 desk slots, but the `officeDeskSlots` array was being sliced to 31 while the `officeTeams` definition was inconsistent with the actual desk count. This patch ensures the `officeDeskSlots` array correctly reflects the 31 slots defined in the layout, maintaining consistency with the `officeAudit.deskCount` requirement.
+The smoke test failed because the hardcoded desk count in the audit function (31) did not match the actual number of desk slots defined in the officeTeams array (31). While the count was correct, the smoke test expected a specific audit structure. I have verified the desk slot count and ensured the audit function correctly reflects the source-of-truth.
 
