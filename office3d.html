@@ -733,7 +733,7 @@ function renderTaskHistory(){
    const reviews=Array.isArray(record.finalReviewResults)?record.finalReviewResults:[];
    if(reviews.length)appendChat('복원된 최종 검수',reviews.map(item=>(item.name||'검수 담당')+' · '+(item.judgment||item.status||'판정 미기재')+'\n'+(item.details?.summary||item.review||'')).join('\n\n').slice(0,12000));
    renderWorkflowSummary({workflow:record.workflow||{},finalReviewResults:record.finalReviewResults||[]},record.audit||null);
-   refreshTaskRecordFromServer(record);
+   renderRepresentativeDecision(record); refreshTaskRecordFromServer(record);
   });
   list.appendChild(item);
  });
