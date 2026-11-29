@@ -402,8 +402,7 @@ directory.forEach((p, i) => {
   const [x, z] = officeDeskSlots[i] || [0, 0];
   makeAvatar(displayPerson, i + 1, x * .8, (z + 1.18) * .8);
 });
-const staffCountValue=staff.length;
-document.getElementById('activeCount').textContent=String(staffCountValue);
+document.getElementById('activeCount').textContent=String(staff.length);
 function makeStaffCard(p,detail=false){
  const el=document.createElement('button');el.className=detail?'detailPerson':'staffCard';el.dataset.emp=p.id;
  const displayName=characterNames[p.id]||p.name;

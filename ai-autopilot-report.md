@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: 3D 사무실 화면(office3d.html)의 업무 상세 및 대표 결정 패널에서 최신 업무 기록 복원과 서버 이력 재조회 기능이 정상 작동하도록 보완하고 관련 회귀 테스트를 검증했습니다.
+- 요약: Fix the missing 'activeCount' initialization and ensure consistent staff count display in the 3D office.
 
 ## 판단 근거
 
-SW AI OFFICE 프로젝트 수용 흐름과 자동 백로그에 따라 office3d.html 내의 업무 기록 복원, 서버 감사 이력 재조회, 대표 승인/반려 판정 게이트를 점검했습니다. 기존 구현과 Playwright 테스트(tests/office3d-smoke.mjs)가 모두 일치하며, w3.15 통합 구조와 기존 3D 렌더링 계약 및 단층 사무실 데스크 수(31개)를 그대로 유지합니다.
+The 3D office initialization logic for the staff count display was inconsistent, potentially leading to a '-' value if the DOM was accessed before the staff array was fully processed. This patch ensures the count is set immediately after the staff array is populated, improving UI reliability.
 
