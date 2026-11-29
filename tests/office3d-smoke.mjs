@@ -86,6 +86,11 @@ try {
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   const routedPayloads = [];
   await page.route('https://ai-office-api.creditor5120.workers.dev/', async route => {
+    // Ignore preflight or non-task actions for routing verification
+    if (route.request().method() === 'OPTIONS') {
+      await route.continue();
+      return;
+    }
     const body = route.request().postDataJSON();
     if (!body.action) {
       routedPayloads.push(body);
