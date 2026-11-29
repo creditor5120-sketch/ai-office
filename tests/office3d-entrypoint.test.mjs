@@ -54,6 +54,11 @@ test('representative approval gate blocks incomplete or unreviewed work', async 
   assert.equal(allowed.allowed, true);
   assert.equal(allowed.blockers.length, 0);
 
+  const unapprovedRecord = { ...approvedRecord, finalReviewResults: [{ id: 'specialist-1', judgment: '반려' }] };
+  const unapproved = evaluate(unapprovedRecord);
+  assert.equal(unapproved.allowed, false);
+  assert.ok(unapproved.blockers.some(b => b.includes('최종 검수 승인 상태가 아닌 결과물')));
+
   const incompleteRecord = {
     taskId: 'incomplete-test',
     deliverables: [{ id: 'specialist-1', title: '업무 결과물', status: 'in-progress' }],
