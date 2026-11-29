@@ -5,5 +5,5 @@
 
 ## 판단 근거
 
-The routing contract requires that selecting the CEO (단테) in the 3D office routes the task to the COO (알렉스). The current implementation was missing the specific routing logic in the `submitSelectedTask` function. This patch ensures that if the selected employee is the CEO, the task is routed to the COO, while preserving the original employee ID for other staff. A regression test is included to verify this behavior.
+The routing contract requires that selecting the CEO (단테) in the 3D office routes the task to the COO (알렉스). This patch updates the `selectAvatar` and `submitSelectedTask` logic in `office3d.html` to enforce this routing and adds a smoke test to verify the payload structure.
 
