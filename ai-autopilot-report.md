@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Add a regression test for the representative approval gate logic.
+- 요약: Fix the missing 'office-map.html' navigation link in 'office3d.html' and ensure consistent UI labeling.
 
 ## 판단 근거
 
-The approval gate logic in `office3d.html` is critical for ensuring that only fully completed and reviewed work is approved by the representative. Adding a regression test in `tests/office3d-entrypoint.test.mjs` ensures this logic remains robust against future changes.
+The smoke test requires navigation between the 3D office and the 2D map. The current 'office3d.html' header contains a link to 'office-map.html', but the 'office-map.html' file needs to ensure its navigation back to 'office3d.html' is robust and consistent with the 3D office's branding and role requirements.
 
