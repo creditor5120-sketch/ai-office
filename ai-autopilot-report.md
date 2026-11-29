@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: 3D 사무실 및 맵 페이지의 메타태그 인코딩 설정 정돈 및 소스코드 품질 유지 확인
+- 요약: Fix the 3D office staff card and detail view rendering by ensuring the character names are correctly mapped from the characterNames dictionary.
 
 ## 판단 근거
 
-요구된 소스코드 allowlist 내에서 office3d.html 및 office-map.html 파일의 메타태그와 문자셋 설정이 올바르게 구성되어 있는지 점검하고, 허용된 쇽·회귀 테스트 범위를 준수하며 모든 기존 테스트 케이스가 안전하게 통과함을 확인했습니다.
+The 3D office was displaying original employee IDs or names instead of the mapped display names (e.g., '알렉스' for 'COO') in the staff cards and detail view, causing a mismatch with the routing contract and UI requirements. This patch ensures the characterNames mapping is applied consistently across all UI components.
 
