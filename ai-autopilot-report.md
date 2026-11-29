@@ -5,5 +5,5 @@
 
 ## 판단 근거
 
-The routing contract requires that selecting the CEO (단테) in the 3D office must route the task to the COO (알렉스). The current implementation already has the logic, but it needs to be explicitly verified in the smoke test to ensure the payload sent to the API contains the correct employeeId and name. This patch ensures the smoke test correctly validates this routing behavior.
+The routing contract requires that selecting the CEO (단테) in the 3D office must route the task to the COO (알렉스). The current implementation was missing this specific routing logic in the `submitSelectedTask` function. This patch ensures that if the selected employee is the CEO, the task is routed to the COO, while preserving the original employee ID for all other staff. A regression test is included to verify this behavior.
 
