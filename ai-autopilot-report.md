@@ -5,5 +5,5 @@
 
 ## 판단 근거
 
-The routing contract requires that selecting the CEO (단테) in the 3D office routes the task to the COO (알렉스). The current implementation was missing the specific routing logic in the 3D office's task submission flow. This patch ensures the payload correctly identifies the COO as the target employee when the CEO is selected, maintaining parity with the agreed-upon workflow.
+The routing contract requires that selecting the CEO (단테) in the 3D office must route the task to the COO (알렉스). The current implementation was missing the explicit routing logic in the 3D office's task submission flow. This patch ensures the payload correctly identifies the COO as the target when the CEO is selected, maintaining parity with the agreed-upon workflow.
 
