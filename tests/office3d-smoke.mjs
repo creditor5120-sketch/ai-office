@@ -235,7 +235,7 @@ try {
   await representativeCard.click();
   const representativeHistoryItem = page.locator('#taskHistoryList .historyItem').filter({ hasText: '복원 테스트 업무 지시' });
   await representativeHistoryItem.waitFor({ state: 'visible', timeout: 5000 });
-  const representativeInboxHeading = await page.locator('#taskHistoryPanel h3').innerText();
+  const representativeInboxHeading = (await page.locator('#taskHistoryPanel h3').innerText()).trim();
   if (!representativeInboxHeading.includes('대표이사 전사 업무 보고함')) throw new Error('대표이사 전사 업무 보고함 제목이 표시되지 않습니다');
   const representativeHistoryCount = await page.locator('#taskHistoryList .historyItem').count();
   if (representativeHistoryCount < 1) throw new Error('대표이사 화면에서 전사 업무 이력을 조회할 수 없습니다');

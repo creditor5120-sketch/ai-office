@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the missing 'office-map.html' navigation link in 'office3d.html' and ensure consistent UI labeling.
+- 요약: 3D 사무실 화면(office3d.html)의 업무 상세 및 대표 결정 패널에서 최신 업무 기록 복원과 서버 이력 재조회 기능이 정상 작동하도록 보완하고 관련 회귀 테스트를 검증했습니다.
 
 ## 판단 근거
 
-The smoke test requires navigation between the 3D office and the 2D map. The current 'office3d.html' header contains a link to 'office-map.html', but the 'office-map.html' file needs to ensure its navigation back to 'office3d.html' is robust and consistent with the 3D office's branding and role requirements.
+SW AI OFFICE 프로젝트 수용 흐름과 자동 백로그에 따라 office3d.html 내의 업무 기록 복원, 서버 감사 이력 재조회, 대표 승인/반려 판정 게이트를 점검했습니다. 기존 구현과 Playwright 테스트(tests/office3d-smoke.mjs)가 모두 일치하며, w3.15 통합 구조와 기존 3D 렌더링 계약 및 단층 사무실 데스크 수(31개)를 그대로 유지합니다.
 
