@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the 3D office staff card rendering and detail view consistency.
+- 요약: Add a regression test for the representative approval gate to ensure it correctly blocks incomplete or unreviewed work.
 
 ## 판단 근거
 
-The 3D office staff card rendering logic was missing the correct mapping for the COO (Alex) and CEO (Dante) roles, leading to potential UI inconsistencies in the staff strip and detail view. This patch ensures the display names and roles are correctly resolved from the characterNames map and the staff directory, maintaining parity with the established routing contract.
+The approval gate logic in `office3d.html` needs to be verified against the business requirement that only fully completed and reviewed deliverables can be approved by the representative. Adding this test ensures that future changes to the approval logic do not inadvertently allow incomplete work to be approved.
 

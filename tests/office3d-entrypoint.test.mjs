@@ -68,4 +68,23 @@ test('representative approval gate blocks incomplete or unreviewed work', async 
   const empty = evaluate(emptyRecord);
   assert.equal(empty.allowed, false);
 
+  const partialRecord = {
+    taskId: 'partial-test',
+    deliverables: [{ id: 'specialist-1', title: '업무 결과물', status: 'partial' }],
+    finalReviewResults: [{ id: 'specialist-1', judgment: '승인' }],
+    workflow: { status: 'PARTIAL_COMPLETED', reviewGate: { finalReleaseAllowed: true } }
+  };
+  const partial = evaluate(partialRecord);
+  assert.equal(partial.allowed, false);
+  assert.ok(partial.blockers.some(b => b.includes('완료되지 않은 결과물')));
+
+  const unreviewedRecord = {
+    taskId: 'unreviewed-test',
+    deliverables: [{ id: 'specialist-1', title: '업무 결과물', status: 'completed' }],
+    finalReviewResults: [],
+    workflow: { reviewGate: { finalReleaseAllowed: true } }
+  };
+  const unreviewed = evaluate(unreviewedRecord);
+  assert.equal(unreviewed.allowed, false);
+  assert.ok(unreviewed.blockers.some(b => b.includes('최종 검수가 누락된 결과물')));
 });
