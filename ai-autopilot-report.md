@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the 3D office desk count and ensure the desk slot population logic is consistent with the 31-slot requirement.
+- 요약: Fix the 3D office initialization error by ensuring the `officeTeams` and `officeDeskSlots` arrays are correctly defined before use, and add a regression test for the 3D office state.
 
 ## 판단 근거
 
-The previous desk count was inconsistent with the 31-slot requirement. The `officeDeskSlots` array was populated with 31 slots, but the `officeAudit.deskCount` check in the smoke test was failing due to a mismatch in the logic. This patch ensures the desk count is correctly derived from the `officeDeskSlots` array, which is populated from the 6 teams in `officeTeams`.
+The `office3d.html` file had a reference error where `officeDeskSlots` was being sliced before the `officeTeams` array was fully defined, potentially causing initialization failures. This patch moves the definition of `officeDeskSlots` after the `officeTeams` array is fully initialized and adds a smoke test to verify the office state.
 
