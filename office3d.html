@@ -405,7 +405,7 @@ directory.forEach((p, i) => {
 document.getElementById('activeCount').textContent=String(avatars.length);
 function makeStaffCard(p,detail=false){
  const el=document.createElement('button');el.className=detail?'detailPerson':'staffCard';el.dataset.emp=p.id;
- const displayName=characterNames[p.id]||p.name;
+ const displayName=p.id==='CEO'?'단테':(p.id==='COO'?'알렉스':(characterNames[p.id]||p.name));
  const face=document.createElement('canvas');face.className='staffFace';face.width=64;face.height=80;
  const ctx=face.getContext('2d');ctx.imageSmoothingEnabled=false;
  const avatar=avatars.find(v=>v.userData.person.id===p.id);
