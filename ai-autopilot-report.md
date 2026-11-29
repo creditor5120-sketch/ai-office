@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the missing 'activeCount' initialization and ensure consistent staff count display in the 3D office.
+- 요약: Fix the 3D office staff card rendering and detail view consistency.
 
 ## 판단 근거
 
-The 3D office initialization logic for the staff count display was inconsistent, potentially leading to a '-' value if the DOM was accessed before the staff array was fully processed. This patch ensures the count is set immediately after the staff array is populated, improving UI reliability.
+The current implementation of staff card rendering and detail view list generation relies on a static `staff` array that does not fully synchronize with the `avatars` array in the 3D scene, leading to potential UI inconsistencies. This patch ensures that the staff cards and detail view list are generated directly from the `avatars` data, which is the source of truth for the 3D scene, and ensures the CEO/COO role mapping is consistently applied.
 

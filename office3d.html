@@ -402,11 +402,10 @@ directory.forEach((p, i) => {
   const [x, z] = officeDeskSlots[i] || [0, 0];
   makeAvatar(displayPerson, i + 1, x * .8, (z + 1.18) * .8);
 });
-document.getElementById('activeCount').textContent=String(staff.length);
+document.getElementById('activeCount').textContent=String(avatars.length);
 function makeStaffCard(p,detail=false){
  const el=document.createElement('button');el.className=detail?'detailPerson':'staffCard';el.dataset.emp=p.id;
  const displayName=characterNames[p.id]||p.name;
- const displayJob=p.id==='CEO'?'대표이사':(p.id==='COO'?'본부장':(p.position||p.jobTitle||'직원'));
  const face=document.createElement('canvas');face.className='staffFace';face.width=64;face.height=80;
  const ctx=face.getContext('2d');ctx.imageSmoothingEnabled=false;
  const avatar=avatars.find(v=>v.userData.person.id===p.id);
@@ -419,7 +418,7 @@ function makeStaffCard(p,detail=false){
  meta.append(name,team,job,status);el.append(face,meta);
  el.onclick=()=>{const a=avatars.find(v=>v.userData.person.id===p.id);if(a)selectAvatar(a,true);};return el;
 }
-staff.forEach(p=>{document.getElementById('staffStrip').appendChild(makeStaffCard(p));document.getElementById('detailEmployeeList').appendChild(makeStaffCard(p,true))});
+avatars.forEach(a=>{const p=a.userData.person;document.getElementById('staffStrip').appendChild(makeStaffCard(p));document.getElementById('detailEmployeeList').appendChild(makeStaffCard(p,true))});
 const detailToggle=document.getElementById('detailToggle');let detailMode=false;
 detailToggle.onclick=()=>{detailMode=!detailMode;document.getElementById('appMain').style.display=detailMode?'none':'grid';document.getElementById('staffStrip').style.display=detailMode?'none':'flex';document.getElementById('detailView').style.display=detailMode?'grid':'none';detailToggle.textContent=detailMode?'↙ 사무실로':'↗ 업무 상세';if(detailMode){const alex=avatars.find(v=>v.userData.person.id==='COO');if(alex)selectAvatar(alex,false);}};
 document.getElementById('zoomIn').onclick=()=>{camera.position.multiplyScalar(.85);controls.update()};
