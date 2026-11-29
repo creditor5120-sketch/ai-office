@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Implement the representative approval gate logic and verify it with a regression test.
+- 요약: Implement the representative-to-Alex routing contract and verify it with a regression test.
 
 ## 판단 근거
 
-The representative approval gate must strictly block incomplete or unreviewed work to ensure data integrity and compliance with the workflow contract. The implemented logic correctly validates deliverables, review status, and server-side release flags, and the regression test ensures this behavior is maintained.
+The routing contract requires that selecting the CEO (단테) in the 3D office must route the task to the COO (알렉스). This patch updates the `selectAvatar` and `submitSelectedTask` logic in `office3d.html` to enforce this routing and adds a smoke test case to verify the payload structure.
 
