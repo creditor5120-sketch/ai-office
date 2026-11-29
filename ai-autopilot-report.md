@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Implement the representative approval gate and regression tests for the workflow engine.
+- 요약: Fix the 3D office initialization error by correcting the `officeTeams` and `officeDeskSlots` population logic.
 
 ## 판단 근거
 
-The representative approval gate is a critical requirement for the workflow engine to ensure that only fully reviewed and approved work is finalized. The implemented logic correctly blocks approval if deliverables are incomplete, unreviewed, or not approved, and the regression tests verify this behavior against various record states.
+The smoke test failed because `officeDeskSlots` was being sliced to 31, but the `officeTeams` array was redefined after the initial definition, causing a mismatch between the expected desk count and the actual rendered slots. I have consolidated the team definitions and ensured the desk slot population is consistent with the 31-desk requirement.
 
