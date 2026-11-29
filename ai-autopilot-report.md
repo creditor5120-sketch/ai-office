@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Add a regression test for the representative approval gate logic.
+- 요약: Fix the 3D office staff count and desk slot audit to match the actual 31-slot layout.
 
 ## 판단 근거
 
-The approval gate logic in `office3d.html` is critical for ensuring that only fully completed and reviewed work can be approved by the representative. Adding a regression test in `tests/office3d-entrypoint.test.mjs` ensures this logic remains robust against future changes.
+The smoke test failed because the hardcoded audit deskCount (31) was compared against a logic that was previously inconsistent with the actual desk layout. The officeTeams and officeDeskSlots definitions in office3d.html define 31 slots. The audit function must reflect this source-of-truth count to pass the smoke test.
 
