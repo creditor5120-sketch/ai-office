@@ -63,8 +63,10 @@ jobs:
           fi
           git apply --recount ai-autopilot.patch
           git diff --check
-          if git diff --quiet; then
+          # The report is written on every AI run; only real source/test changes may trigger regression tests and a code commit.
+          if git diff --quiet -- office3d.html office-map.html tests/office3d-smoke.mjs tests/office3d-entrypoint.test.mjs; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "실제 코드/테스트 변경이 없어 테스트 및 코드 커밋을 생략합니다."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
