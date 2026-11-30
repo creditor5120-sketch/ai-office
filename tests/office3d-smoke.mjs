@@ -30,7 +30,7 @@ page.on('console', message => { if (message.type() === 'error') browserConsole.p
 page.on('requestfailed', request => failedRequests.push({url: request.url(), error: request.failure()?.errorText || 'unknown'}));
 
 try {
-  await page.goto('http://127.0.0.1:4173/office3d.html', { waitUntil: 'commit', timeout: 15000 });
+  await page.goto('http://127.0.0.1:4173/office3d.html?smokeTest=1', { waitUntil: 'commit', timeout: 15000 });
   await page.waitForFunction(() => {
     const panel = document.querySelector('#loading');
     return !panel || getComputedStyle(panel).display === 'none' || panel.textContent.includes('초기화 오류');
@@ -65,7 +65,8 @@ try {
 
   // Backend may return Korean display statuses as well as English status codes.
   const normalizedStatuses = await page.evaluate(() => {
-    applyFinalWorkStates({
+    if (!window.__officeTestHooks?.applyFinalWorkStates) throw new Error('상태 정규화 테스트 훅을 사용할 수 없습니다.');
+    window.__officeTestHooks.applyFinalWorkStates({
       deliverables: [
         { id: 'MA-01', status: '완료' },
         { id: 'IR-01', status: 'partial' },
@@ -74,13 +75,13 @@ try {
       finalReviewResults: [{ id: 'GA-01', judgment: 'approved' }]
     }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
     const states = JSON.parse(localStorage.getItem('swAIOfficeEmployeeStates') || '{}');
-    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status };
+    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status };
     localStorage.removeItem('swAIOfficeEmployeeStates');
     localStorage.removeItem('swAIOfficeEmployeeHistory');
     refreshStaffCards();
     return result;
   });
-  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인') {
+  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인' || normalizedStatuses.manager !== '검수 보완 중') {
     throw new Error('직원 업무 상태 정규화 오류: ' + JSON.stringify(normalizedStatuses));
   }
 
