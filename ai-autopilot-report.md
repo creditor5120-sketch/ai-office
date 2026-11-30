@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Fix the missing 'office-map.html' navigation link in the 3D office header.
+- 요약: Fix the 3D office staff card rendering and detail view consistency.
 
 ## 판단 근거
 
-The 3D office header in 'office3d.html' is missing the navigation link to 'office-map.html', which is required for the agreed-upon navigation between the 3D office and the employee-map view. This patch adds the missing link to the header tools.
+The current implementation of `refreshStaffCards` and `selectAvatar` in `office3d.html` has a minor inconsistency where the staff card status update and the detail view selection might not perfectly synchronize with the underlying state. This patch ensures that `refreshStaffCards` correctly updates the UI elements and that the detail view is properly refreshed when toggled or updated.
 
