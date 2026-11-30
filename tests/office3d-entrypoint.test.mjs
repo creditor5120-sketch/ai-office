@@ -30,7 +30,9 @@ test('GitHub Pages root opens the integrated 3D office', async () => {
   assert.match(office, /GitHub Pages에 배포된 SW AI OFFICE 주소/);
   assert.match(office, /대표이사 전사 업무 보고함/);
   assert.match(office, /function evaluateRepresentativeRelease\(record\)/);
-  assert.match(office, /const incomplete=deliverables\.filter\(item=>item\?\.status!=='completed'\)/);
+  assert.match(office, /const completedStatuses=new Set\(\['completed','완료','업무 완료','done'\]\)/);
+  assert.match(office, /const incomplete=deliverables\.filter\(item=>!completedStatuses\.has\(String\(item\?\.status\|\|'\)\.trim\(\)\.toLowerCase\(\)\)\)/);
+  assert.match(office, /const managerStatus=release\.allowed\?'보고 완료':'검수 보완 중'/);
   assert.match(office, /최종 검수가 누락된 결과물/);
   assert.match(office, /최종 검수 승인 상태가 아닌 결과물/);
   assert.match(office, /대표 승인 보류:/);
@@ -53,6 +55,18 @@ test('representative approval gate blocks incomplete or unreviewed work', async 
   const allowed = evaluate(approvedRecord);
   assert.equal(allowed.allowed, true);
   assert.equal(allowed.blockers.length, 0);
+
+  const koreanCompletedRecord = {
+    taskId: 'korean-completed-test',
+    deliverables: [{ id: 'specialist-1', title: '업무 결과물', status: '완료' }],
+    finalReviewResults: [{ id: 'specialist-1', judgment: 'approved' }],
+    workflow: { reviewGate: { finalReleaseAllowed: true } }
+  };
+  assert.equal(evaluate(koreanCompletedRecord).allowed, true, 'Korean completion labels must satisfy the same gate as completed');
+  const closedGateRecord = { ...koreanCompletedRecord, workflow: { reviewGate: { finalReleaseAllowed: false } } };
+  const closedGate = evaluate(closedGateRecord);
+  assert.equal(closedGate.allowed, false, 'the server final-release gate must remain authoritative');
+  assert.ok(closedGate.blockers.some(b => b.includes('서버 최종 검수 게이트')));
 
   const unapprovedRecord = { ...approvedRecord, finalReviewResults: [{ id: 'specialist-1', judgment: '반려' }] };
   const unapproved = evaluate(unapprovedRecord);
