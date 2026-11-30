@@ -63,6 +63,27 @@ try {
   const visibleCount = Number((await page.locator('#activeCount').innerText()).trim());
   if (visibleCount < 31) throw new Error(`Expected at least 31 rendered staff, found ${visibleCount}`);
 
+  // Backend may return Korean display statuses as well as English status codes.
+  const normalizedStatuses = await page.evaluate(() => {
+    applyFinalWorkStates({
+      deliverables: [
+        { id: 'MA-01', status: '완료' },
+        { id: 'IR-01', status: 'partial' },
+        { id: 'GA-01', status: 'completed' }
+      ],
+      finalReviewResults: [{ id: 'GA-01', judgment: 'approved' }]
+    }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
+    const states = JSON.parse(localStorage.getItem('swAIOfficeEmployeeStates') || '{}');
+    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status };
+    localStorage.removeItem('swAIOfficeEmployeeStates');
+    localStorage.removeItem('swAIOfficeEmployeeHistory');
+    refreshStaffCards();
+    return result;
+  });
+  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인') {
+    throw new Error('직원 업무 상태 정규화 오류: ' + JSON.stringify(normalizedStatuses));
+  }
+
   await page.locator('#staffStrip .staffCard[data-emp="CEO"]').first().click();
   const selectedName = (await page.locator('#chatName').innerText()).trim();
   if (selectedName !== '단테') throw new Error(`대표이사 첫 직원 카드 이름 오류: expected 단테, found ${selectedName || '(empty)'}`);
