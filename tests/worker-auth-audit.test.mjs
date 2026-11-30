@@ -689,3 +689,7 @@ test('checkpoint stage-key parser accepts numeric indices from persisted checkpo
   assert.deepEqual(Array.from(pattern.exec('v51_ai_call_27') || []), ['v51_ai_call_27', '27']);
   assert.equal(pattern.test('v51_ai_call_not-a-number'), false);
 });
+
+test('re-review audit participants include both specialists and their team leaders', () => {
+  assert.match(source, /setCurrentStage\("검수 지적사항 실제 수정 및 재검수", \{ responsibleRole: "담당 전문 직원 및 팀장", participants: \[\.\.\.new Set\(\[\.\.\.\(specialistResults \|\| \[\]\)\.map\(item => item\.name\), \.\.\.\(specialistResults \|\| \[\]\)\.map\(item => getTeamLeader\(item\)\?\.name\)\.filter\(Boolean\)\]\)\]/);
+});
