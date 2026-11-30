@@ -15,7 +15,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: sw-ai-office-autopilot
+  group: sw-ai-office-autopilot-v2
   cancel-in-progress: false
 
 jobs:
