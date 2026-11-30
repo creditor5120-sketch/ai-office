@@ -615,7 +615,7 @@ function applyFinalWorkStates(data,taskId,task,requestedEmployeeId){
  if(requestedEmployeeId&&!activeIds.has(requestedEmployeeId)){const person=directory.find(entry=>entry.id===requestedEmployeeId);if(person){states[person.id]={...(states[person.id]||{}),status:'업무 결과 확인',location:'책상',detail:'최종 담당자 및 검수 결과는 업무 보고에서 확인',taskId,updatedAt:now};recordEmployeeHistory(person.id,states[person.id])}}
  writeEmployeeStates(states);refreshStaffCards();
 }
-if(new URLSearchParams(location.search).has('smokeTest'))window.__officeTestHooks={applyFinalWorkStates};
+if(new URLSearchParams(location.search).has('smokeTest'))window.__officeTestHooks={applyFinalWorkStates,refreshStaffCards};
 function compactTaskHistoryRecord(record){
  record=record&&typeof record==='object'?record:{};
  const audit=record.audit||null;
