@@ -78,7 +78,7 @@ try {
     const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status };
     localStorage.removeItem('swAIOfficeEmployeeStates');
     localStorage.removeItem('swAIOfficeEmployeeHistory');
-    refreshStaffCards();
+    window.__officeTestHooks.refreshStaffCards();
     return result;
   });
   if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인' || normalizedStatuses.manager !== '검수 보완 중') {
