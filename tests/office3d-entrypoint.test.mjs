@@ -32,7 +32,7 @@ test('GitHub Pages root opens the integrated 3D office', async () => {
   assert.match(office, /function evaluateRepresentativeRelease\(record\)/);
   assert.match(office, /const completedStatuses=new Set\(\['completed','완료','업무 완료','done'\]\)/);
   assert.ok(office.includes("const incomplete=deliverables.filter(item=>!completedStatuses.has(String(item?.status||'').trim().toLowerCase()))"));
-  assert.match(office, /const managerStatus=release\.allowed\?'보고 완료':'검수 보완 중'/);
+  assert.ok(office.includes("const managerStatus=release.allowed?'보고 완료':deliverables.length?'검수 보완 중':'업무 대기'"));
   assert.match(office, /최종 검수가 누락된 결과물/);
   assert.match(office, /최종 검수 승인 상태가 아닌 결과물/);
   assert.match(office, /대표 승인 보류:/);
