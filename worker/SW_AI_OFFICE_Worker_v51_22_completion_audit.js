@@ -2037,7 +2037,7 @@ ${String(specialist.result || "")}`,
 
 
 // 5-3. 폐쇄형 수정 루프: 2차 검수에서 발견된 수정 가능 오류를 실제 본문에 반영하고 재검수한다.
-await setCurrentStage("검수 지적사항 실제 수정 및 재검수", { responsibleRole: "담당 전문 직원 및 팀장", participants: (specialistResults || []).map(item => item.name), previousStageOutcome: { outcome: "팀장 2차 최종 검수 완료", approvedCount: finalReviewResults.filter(item => item.judgment === "승인").length, pendingCount: finalReviewResults.filter(item => item.judgment !== "승인").length } });
+await setCurrentStage("검수 지적사항 실제 수정 및 재검수", { responsibleRole: "담당 전문 직원 및 팀장", participants: [...new Set([...(specialistResults || []).map(item => item.name), ...(specialistResults || []).map(item => getTeamLeader(item)?.name).filter(Boolean)])], previousStageOutcome: { outcome: "팀장 2차 최종 검수 완료", approvedCount: finalReviewResults.filter(item => item.judgment === "승인").length, pendingCount: finalReviewResults.filter(item => item.judgment !== "승인").length } });
 
 function deterministicContentIssues(content) {
   const value = String(content || "");
