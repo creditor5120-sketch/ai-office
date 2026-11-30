@@ -5,5 +5,5 @@
 
 ## 판단 근거
 
-The 3D office header in 'office3d.html' is missing the navigation link to 'office-map.html', which is required for the agreed-upon navigation between the 3D and 2D views. The 2D view already has a link back to the 3D view, so adding this link completes the navigation loop.
+The 3D office header in 'office3d.html' is missing the navigation link to 'office-map.html', which is required for the agreed-upon navigation between the 3D and 2D views. The 2D map already contains the link back to the 3D office, so this change completes the bidirectional navigation.
 
