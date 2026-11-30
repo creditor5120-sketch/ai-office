@@ -52,7 +52,7 @@ Execution policy:
 - Priority order: (1) representative-to-Alex routing is completed and regression-tested; do not reimplement it; (2) verify the 3D office request payload and UI truthfully reflect specialist assignment, collaboration, and team-lead review; (3) improve idempotent retry/resume and truthful progress; (4) ensure final report, review gate, representative approval/history; (5) 3D status visualization and desktop/iPad usability.
 - The completed routing contract is: selecting representative CEO in the 3D office sends employeeId COO and employee display name 알렉스; selecting any non-CEO employee preserves that employee's own ID and name. A browser regression test already covers both paths.
 - If a clear gap exists, you MUST propose a minimal patch that closes part of it and add or update a regression test. Return an empty patch only if all permitted items are already implemented or the available evidence does not support a safe behavior change; explain that precisely.
-- Never change test expected values merely to silence a failure or align with a guess. Verify expected values against the implementation source. In the current 3D office, officeTeams has 6 groups and officeDeskSlots is populated from 6+5+5+5+5+5 = 31 slots; officeAudit.deskCount must remain 31 unless the source layout itself is intentionally changed and verified.
+- Never change test expected values merely to silence a failure or align with a guess. Verify expected values against the implementation source. In the current 3D office, officeTeams has 6 groups and the verified baseline capacity is 31 desks; the smoke test must enforce at least 31 desks, not an exact count, so legitimate additional capacity does not fail regression tests. Do not lower the 31-desk minimum.
 - Make one coherent improvement per run. Do not fabricate completed work, employee activity, external actions, data, or test results.
 - Do not modify index.html, legacy office source, Worker source, secrets, API credentials, database schema/data, D1 preflight SQL or its existing regression test, external systems, deployment configuration, or GitHub workflows. The existing D1 test already verifies read-only statements and must not be duplicated.
 - You may modify ONLY: office3d.html, office-map.html, tests/office3d-smoke.mjs, tests/office3d-entrypoint.test.mjs.
@@ -131,17 +131,22 @@ if (typeof result.patch !== "string" || typeof result.summary !== "string") {
 }
 let patch = result.patch.trim();
 let guardRejection = "";
-// Protect the verified 31-desk layout invariant from AI-generated test weakening.
-// A proposed patch must never replace the expected value 31 with a guessed count.
+// Protect the verified minimum capacity without freezing the exact number of desks.
+// The office may legitimately add seats; regression tests must preserve a minimum of 31.
 const patchLines = patch.split("\n");
-const weakensDeskCountInvariant = patchLines.some(line =>
-  (line.startsWith("+") && /officeAudit\.deskCount\s*!==\s*(?!31\b)\d+/.test(line)) ||
-  (line.startsWith("-") && /officeAudit\.deskCount\s*!==\s*31\b/.test(line))
+const removesMinimumDeskGuard = patchLines.some(line =>
+  line.startsWith("-") && /officeAudit\.deskCount\s*!==\s*31\b/.test(line)
+) && !patchLines.some(line =>
+  line.startsWith("+") && /officeAudit\.deskCount\s*<\s*31\b/.test(line)
 );
+const lowersMinimumDeskGuard = patchLines.some(line =>
+  line.startsWith("+") && /officeAudit\.deskCount\s*(?:<|!==)\s*(?:[0-9]|[12][0-9]|30)\b/.test(line)
+);
+const weakensDeskCountInvariant = removesMinimumDeskGuard || lowersMinimumDeskGuard;
 if (weakensDeskCountInvariant) {
-  guardRejection = "자동 안전검증에서 수정안을 거부했습니다: 검증된 31개 책상 기준을 변경하거나 제거하려는 수정안입니다.";
+  guardRejection = "자동 안전검증에서 수정안을 거부했습니다: 최소 31개 책상 기준을 낮추거나 제거하려는 수정안입니다.";
   patch = "";
-  result.summary = "검증된 책상 수(31개) 회귀 기준을 변경하려는 수정안을 자동 거부했습니다.";
+  result.summary = "최소 31개 책상 회귀 기준을 약화하려는 수정안을 자동 거부했습니다.";
   result.rationale = (result.rationale || "") + "\n\n" + guardRejection;
   console.log(guardRejection);
 }
