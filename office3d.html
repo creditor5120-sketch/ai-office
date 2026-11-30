@@ -602,8 +602,12 @@ function applyFinalWorkStates(data,taskId,task,requestedEmployeeId){
  const states=readEmployeeStates(),deliverables=Array.isArray(data.deliverables)?data.deliverables:[],reviews=Array.isArray(data.finalReviewResults)?data.finalReviewResults:[],activeIds=new Set(),now=new Date().toISOString();
  for(const item of deliverables){
   const person=avatars.find(avatar=>avatar.userData.person.id===item.id)?.userData.person;if(!person)continue;activeIds.add(person.id);
-  const review=reviews.find(entry=>entry.id===item.id),judgment=review?.judgment||'';
-  const status=review?(judgment==='승인'?'검수 승인':'보완 필요'):(item.status==='completed'?'업무 완료':item.status==='partial'?'부분 완료':'오류');
+  const review=reviews.find(entry=>entry.id===item.id),judgment=String(review?.judgment||'').trim().toLowerCase();
+  const approvedJudgments=new Set(['승인','approved','pass','passed']);
+  const normalizedStatus=String(item.status||'').trim().toLowerCase();
+  const completedStatuses=new Set(['completed','완료','업무 완료','done']);
+  const partialStatuses=new Set(['partial','부분 완료','일부 완료']);
+  const status=review?(approvedJudgments.has(judgment)?'검수 승인':'보완 필요'):(completedStatuses.has(normalizedStatus)?'업무 완료':partialStatuses.has(normalizedStatus)?'부분 완료':'오류');
   states[person.id]={...(states[person.id]||{}),status,location:'책상',detail:task,taskId,updatedAt:now};recordEmployeeHistory(person.id,states[person.id]);
   const leader=avatars.find(avatar=>avatar.userData.person.name===item.teamLeader)?.userData.person;if(leader&&review){activeIds.add(leader.id);states[leader.id]={...(states[leader.id]||{}),status:'검수 완료',location:'책상',detail:person.name+' 결과물 검수 · '+(judgment||'판정 미기재'),taskId,updatedAt:now};recordEmployeeHistory(leader.id,states[leader.id])}
  }
