@@ -179,6 +179,7 @@ try {
     representativeReadAuth: representativeHeaderSeen,
     approvalButton: true,
     rejectionButton: true,
+    ipadViewportFit: true,
     pageErrors
   }, null, 2));
 } catch (error) {
