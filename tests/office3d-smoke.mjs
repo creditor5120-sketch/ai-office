@@ -68,11 +68,12 @@ try {
     if (!window.__officeTestHooks?.applyFinalWorkStates) throw new Error('상태 정규화 테스트 훅을 사용할 수 없습니다.');
     window.__officeTestHooks.applyFinalWorkStates({
       deliverables: [
-        { id: 'MA-01', status: '완료' },
+        { id: 'MA-04', status: '완료' },
         { id: 'IR-01', status: 'partial' },
         { id: 'GA-01', status: 'completed' },
         { id: 'SP-02', status: 'completed', teamLeader: '에릭' },
         { id: 'LE-02', status: 'completed', teamLeader: '피터' },
+        { id: 'MA-02', status: 'completed', teamLeader: '데니스' },
         { id: 'IT-02', status: 'completed', teamLeader: '테오' },
         { id: 'IT-03', status: 'completed', teamLeader: '테오' },
         { id: 'IR-02', status: 'completed', teamLeader: '라이언' }
@@ -82,11 +83,12 @@ try {
         { id: 'SP-02', judgment: '보완 필요' },
         { id: 'LE-02', judgment: 'approved' },
         { id: 'IT-03', judgment: 'approved' },
+        { id: 'MA-02', judgment: 'rejected' },
         { id: 'IR-02', judgment: 'rejected' }
       ]
     }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
     const states = JSON.parse(localStorage.getItem('swAIOfficeEmployeeStates') || '{}');
-    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status, teamLeadNeedsRevision: states['SP-01']?.status, teamLeadApproved: states['LE-01']?.status, teamLeadRejected: states['IR-01']?.status, teamLeadPending: states['IT-01']?.status };
+    const result = { koreanCompleted: states['MA-04']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status, teamLeadNeedsRevision: states['SP-01']?.status, teamLeadApproved: states['LE-01']?.status, teamLeadRejected: states['IR-01']?.status, teamLeadPending: states['IT-01']?.status };
     localStorage.removeItem('swAIOfficeEmployeeStates');
     localStorage.removeItem('swAIOfficeEmployeeHistory');
     window.__officeTestHooks.refreshStaffCards();
