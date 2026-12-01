@@ -34,13 +34,16 @@ test('server report inbox restores reports from D1 using representative-only rea
 });
 
 test('v11 preview reserves iPad safe areas and fits the office above the market ticker', () => {
-  assert.ok(html.includes('padding-top:env(safe-area-inset-top,0px)'));
-  assert.ok(html.includes('padding-bottom:env(safe-area-inset-bottom,0px)'));
+  assert.ok(html.includes('body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'));
   assert.ok(html.includes('@media (max-width:1024px) and (pointer:coarse)'));
+  assert.ok(html.includes('.app{height:100%;min-height:0;padding-bottom:38px}'));
+  assert.ok(html.includes('header{flex:none;flex-wrap:nowrap;min-height:48px;padding:6px 10px;gap:8px}'));
   assert.ok(html.includes('#stage{order:1;flex:0 1 36%'));
   assert.ok(html.includes('#strip{order:2;flex:0 0 clamp(68px,10dvh,92px)'));
   assert.ok(html.includes('#chat{order:3;flex:1 1 0;min-height:0'));
   assert.ok(html.includes('.market-ticker{bottom:env(safe-area-inset-bottom,0px)}'));
+  assert.ok(!html.includes('padding-top:max(6px,env(safe-area-inset-top,0px))'));
+  assert.ok(!html.includes('padding-bottom:calc(38px + env(safe-area-inset-bottom,0px))'));
 });
 
 test('v11 preview inline scripts remain syntactically valid', () => {
