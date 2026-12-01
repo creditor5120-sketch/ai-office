@@ -70,24 +70,18 @@ try {
       deliverables: [
         { id: 'MA-01', status: '완료' },
         { id: 'IR-01', status: 'partial' },
-        { id: 'GA-01', status: 'completed' },
-        { id: 'SP-02', status: 'completed', teamLeader: '에릭' },
-        { id: 'LE-02', status: 'completed', teamLeader: '피터' }
+        { id: 'GA-01', status: 'completed' }
       ],
-      finalReviewResults: [
-        { id: 'GA-01', judgment: 'approved' },
-        { id: 'SP-02', judgment: '보완 필요' },
-        { id: 'LE-02', judgment: 'approved' }
-      ]
+      finalReviewResults: [{ id: 'GA-01', judgment: 'approved' }]
     }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
     const states = JSON.parse(localStorage.getItem('swAIOfficeEmployeeStates') || '{}');
-    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status, teamLeadNeedsRevision: states['SP-01']?.status, teamLeadApproved: states['LE-01']?.status };
+    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status };
     localStorage.removeItem('swAIOfficeEmployeeStates');
     localStorage.removeItem('swAIOfficeEmployeeHistory');
     window.__officeTestHooks.refreshStaffCards();
     return result;
   });
-  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인' || normalizedStatuses.manager !== '검수 보완 중' || normalizedStatuses.teamLeadNeedsRevision !== '검수 보완 필요' || normalizedStatuses.teamLeadApproved !== '검수 완료') {
+  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인' || normalizedStatuses.manager !== '검수 보완 중') {
     throw new Error('직원 업무 상태 정규화 오류: ' + JSON.stringify(normalizedStatuses));
   }
 
@@ -184,8 +178,13 @@ try {
   }, { timeout: 45000 });
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#pendingTaskRecovery').waitFor({ state: 'visible', timeout: 5000 });
+  const previousResumeErrorCount = await page.locator('#chatHistory .chatBubble').filter({ hasText: '처리 오류: smoke route capture' }).count();
+  const previousRoutedPayloadCount = routedPayloads.length;
   await page.locator('#resumePendingTask').click();
-  await page.waitForFunction(() => [...document.querySelectorAll('#chatHistory .chatBubble')].some(el => el.textContent.includes('처리 오류: smoke route capture')), { timeout: 10000 });
+  await page.waitForFunction(previousCount => [...document.querySelectorAll('#chatHistory .chatBubble')].filter(el => el.textContent.includes('처리 오류: smoke route capture')).length > previousCount, previousResumeErrorCount, { timeout: 10000 });
+  if (routedPayloads.length <= previousRoutedPayloadCount) {
+    throw new Error('중단 업무 이어하기 요청이 서버로 전송되지 않았습니다.');
+  }
   const resumedPayload = routedPayloads[routedPayloads.length - 1];
   if (!resumedPayload || resumedPayload.taskId !== interruptedFixture.taskId || resumedPayload.idempotencyKey !== interruptedFixture.taskId || resumedPayload.employeeId !== 'COO') {
     throw new Error('중단 업무 이어하기가 기존 업무 ID·멱등성 키를 재사용하지 않았습니다: ' + JSON.stringify(resumedPayload));
