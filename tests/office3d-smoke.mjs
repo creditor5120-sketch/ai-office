@@ -70,18 +70,24 @@ try {
       deliverables: [
         { id: 'MA-01', status: '완료' },
         { id: 'IR-01', status: 'partial' },
-        { id: 'GA-01', status: 'completed' }
+        { id: 'GA-01', status: 'completed' },
+        { id: 'SP-02', status: 'completed', teamLeader: '에릭' },
+        { id: 'LE-02', status: 'completed', teamLeader: '피터' }
       ],
-      finalReviewResults: [{ id: 'GA-01', judgment: 'approved' }]
+      finalReviewResults: [
+        { id: 'GA-01', judgment: 'approved' },
+        { id: 'SP-02', judgment: '보완 필요' },
+        { id: 'LE-02', judgment: 'approved' }
+      ]
     }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
     const states = JSON.parse(localStorage.getItem('swAIOfficeEmployeeStates') || '{}');
-    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status };
+    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status, teamLeadNeedsRevision: states['SP-01']?.status, teamLeadApproved: states['LE-01']?.status };
     localStorage.removeItem('swAIOfficeEmployeeStates');
     localStorage.removeItem('swAIOfficeEmployeeHistory');
     window.__officeTestHooks.refreshStaffCards();
     return result;
   });
-  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인' || normalizedStatuses.manager !== '검수 보완 중') {
+  if (normalizedStatuses.koreanCompleted !== '업무 완료' || normalizedStatuses.englishPartial !== '부분 완료' || normalizedStatuses.englishApproved !== '검수 승인' || normalizedStatuses.manager !== '검수 보완 중' || normalizedStatuses.teamLeadNeedsRevision !== '검수 보완 필요' || normalizedStatuses.teamLeadApproved !== '검수 완료') {
     throw new Error('직원 업무 상태 정규화 오류: ' + JSON.stringify(normalizedStatuses));
   }
 
