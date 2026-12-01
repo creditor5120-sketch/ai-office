@@ -74,12 +74,14 @@ try {
         { id: 'SP-02', status: 'completed', teamLeader: '에릭' },
         { id: 'LE-02', status: 'completed', teamLeader: '피터' },
         { id: 'IT-02', status: 'completed', teamLeader: '테오' },
+        { id: 'IT-03', status: 'completed', teamLeader: '테오' },
         { id: 'IR-02', status: 'completed', teamLeader: '라이언' }
       ],
       finalReviewResults: [
         { id: 'GA-01', judgment: 'approved' },
         { id: 'SP-02', judgment: '보완 필요' },
         { id: 'LE-02', judgment: 'approved' },
+        { id: 'IT-03', judgment: 'approved' },
         { id: 'IR-02', judgment: 'rejected' }
       ]
     }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
