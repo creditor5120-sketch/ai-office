@@ -133,6 +133,45 @@ try {
     throw new Error('서버 보고 복원 요청에서 대표 전용 인증 헤더가 확인되지 않았습니다.');
   }
 
+  const ipadPage = await browser.newPage({ viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ipadPage.goto('http://127.0.0.1:4174/office-v11-preview.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  const ipadLayout = await ipadPage.evaluate(() => {
+    const rect = selector => {
+      const element = document.querySelector(selector);
+      if (!element) return null;
+      const box = element.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, height: box.height, display: getComputedStyle(element).display };
+    };
+    return {
+      coarsePointer: matchMedia('(pointer:coarse)').matches,
+      viewportHeight: innerHeight,
+      main: rect('.main'),
+      stage: rect('#stage'),
+      strip: rect('#strip'),
+      chat: rect('#chat'),
+      ticker: rect('.market-ticker')
+    };
+  });
+  if (!ipadLayout.coarsePointer || !ipadLayout.main || !ipadLayout.stage || !ipadLayout.strip || !ipadLayout.chat || !ipadLayout.ticker) {
+    throw new Error('iPad 터치 화면 레이아웃을 초기화하지 못했습니다: ' + JSON.stringify(ipadLayout));
+  }
+  if (ipadLayout.stage.display === 'none' || ipadLayout.strip.display === 'none' || ipadLayout.chat.display === 'none') {
+    throw new Error('iPad 사무실 화면의 주요 영역이 숨겨졌습니다: ' + JSON.stringify(ipadLayout));
+  }
+  if (ipadLayout.main.bottom > ipadLayout.ticker.top + 1 || ipadLayout.chat.bottom > ipadLayout.ticker.top + 1) {
+    throw new Error('iPad 하단 시세 티커가 업무 화면과 겹칩니다: ' + JSON.stringify(ipadLayout));
+  }
+  await ipadPage.evaluate(() => { document.body.dataset.view = 'chat'; });
+  const ipadChatLayout = await ipadPage.evaluate(() => {
+    const chat = document.querySelector('#chat').getBoundingClientRect();
+    const ticker = document.querySelector('.market-ticker').getBoundingClientRect();
+    return { chatBottom: chat.bottom, tickerTop: ticker.top, stripDisplay: getComputedStyle(document.querySelector('#strip')).display };
+  });
+  if (ipadChatLayout.chatBottom > ipadChatLayout.tickerTop + 1 || ipadChatLayout.stripDisplay === 'none') {
+    throw new Error('iPad 채팅 화면이 하단 티커에 가려지거나 직원 목록이 사라졌습니다: ' + JSON.stringify(ipadChatLayout));
+  }
+  await ipadPage.close();
+
   console.log(JSON.stringify({
     result: 'PASS',
     localReportCards: await page.locator('#ceoReportInboxList article').count(),
