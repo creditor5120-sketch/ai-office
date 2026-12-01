@@ -73,7 +73,7 @@ try {
         { id: 'GA-01', status: 'completed' },
         { id: 'SP-02', status: 'completed', teamLeader: '에릭' },
         { id: 'LE-02', status: 'completed', teamLeader: '피터' },
-        { id: 'MA-03', status: 'completed', teamLeader: '데니스' },
+        { id: 'IT-02', status: 'completed', teamLeader: '테오' },
         { id: 'IR-02', status: 'completed', teamLeader: '라이언' }
       ],
       finalReviewResults: [
@@ -84,7 +84,7 @@ try {
       ]
     }, 'smoke-status-normalization', '상태 정규화 회귀 테스트', 'COO');
     const states = JSON.parse(localStorage.getItem('swAIOfficeEmployeeStates') || '{}');
-    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status, teamLeadNeedsRevision: states['SP-01']?.status, teamLeadApproved: states['LE-01']?.status, teamLeadRejected: states['IR-01']?.status, teamLeadPending: states['MA-01']?.status };
+    const result = { koreanCompleted: states['MA-01']?.status, englishPartial: states['IR-01']?.status, englishApproved: states['GA-01']?.status, manager: states['COO']?.status, teamLeadNeedsRevision: states['SP-01']?.status, teamLeadApproved: states['LE-01']?.status, teamLeadRejected: states['IR-01']?.status, teamLeadPending: states['IT-01']?.status };
     localStorage.removeItem('swAIOfficeEmployeeStates');
     localStorage.removeItem('swAIOfficeEmployeeHistory');
     window.__officeTestHooks.refreshStaffCards();
