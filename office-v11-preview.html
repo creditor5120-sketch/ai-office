@@ -2481,7 +2481,9 @@ $("#srvTest").onclick=async()=>{
     if(response.ok&&Array.isArray(data.tasks)){
       show("연결 성공 · Worker 인증 및 D1 조회 정상 · 최근 업무 "+data.count+"건 확인","#15803d");
     }else if(response.status===401){
-      show("인증 실패(401) · 접근 토큰 또는 대표 전용 토큰을 확인해 주세요.","#b45309");
+      const reason=String(data.error||"").slice(0,160);
+      const detail=reason.includes("대표 전용 조회 인증")?"대표 전용 토큰이 Worker Secret과 일치하지 않습니다.":reason.includes("API 인증")?"접근 토큰이 Worker Secret과 일치하지 않습니다.":"서버 인증 실패 원인을 확인할 수 없습니다.";
+      show("인증 실패(401) · "+detail,"#b45309");
     }else if(response.status===503){
       show("서버 설정 오류(503) · Worker Secret 또는 D1 바인딩을 확인해야 합니다.","#b45309");
     }else{
