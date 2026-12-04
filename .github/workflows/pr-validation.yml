@@ -26,4 +26,4 @@ jobs:
           node-version: 20
 
       - name: 핵심 정적 회귀 테스트
-        run: node --test tests/office3d-entrypoint.test.mjs
+        run: node --test tests/office3d-entrypoint.test.mjs tests/ai-autopilot-guards.test.mjs
