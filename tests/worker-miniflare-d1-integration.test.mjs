@@ -22,8 +22,8 @@ before(async () => {
   });
   await mf.ready;
   db = await mf.getD1Database('DB');
-  await db.exec(`
-    CREATE TABLE tasks (
+  const schemaStatements = [
+    `CREATE TABLE tasks (
       task_id TEXT PRIMARY KEY,
       idempotency_key TEXT NOT NULL UNIQUE,
       task TEXT NOT NULL,
@@ -43,8 +43,8 @@ before(async () => {
       execution_version TEXT,
       checkpoint_stage TEXT,
       checkpoint_json TEXT
-    );
-    CREATE TABLE task_events (
+    )`,
+    `CREATE TABLE task_events (
       event_id TEXT PRIMARY KEY,
       task_id TEXT NOT NULL,
       event_type TEXT NOT NULL,
@@ -52,8 +52,8 @@ before(async () => {
       stage TEXT,
       detail_json TEXT,
       created_at TEXT NOT NULL
-    );
-    CREATE TABLE task_checkpoints (
+    )`,
+    `CREATE TABLE task_checkpoints (
       checkpoint_id TEXT PRIMARY KEY,
       task_id TEXT NOT NULL,
       stage_key TEXT NOT NULL,
@@ -61,8 +61,9 @@ before(async () => {
       checkpoint_json TEXT,
       created_at TEXT NOT NULL,
       UNIQUE(task_id, stage_key)
-    );
-  `);
+    )`
+  ];
+  for (const statement of schemaStatements) await db.prepare(statement).run();
   const report = {
     reply: 'Miniflare 실제 Worker 보고서',
     workflow: {
