@@ -101,6 +101,7 @@ jobs:
           git rebase origin/main
           git push origin HEAD:main
 
+      # PR validation also runs this focused test when no source patch is produced.
       - name: 변경 없음 회차의 핵심 정적 회귀 테스트
         if: steps.patch.outputs.changed != 'true'
         shell: bash
