@@ -161,7 +161,7 @@ test('real SQLite-backed Worker accepts a task, checkpoints Alex routing, and re
   };
 
   const first = await invoke(db, payload);
-  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.equal(first.status, 202, JSON.stringify(first.body));
   assert.equal(first.body.status, 'PROCESSING');
   assert.equal(first.body.taskId, payload.taskId);
 
@@ -182,7 +182,7 @@ test('real SQLite-backed Worker accepts a task, checkpoints Alex routing, and re
   assert.ok(firstEvents.some(event => event.event_type === 'TASK_YIELDED_FOR_NEXT_REQUEST'));
 
   const second = await invoke(db, payload);
-  assert.equal(second.status, 200, JSON.stringify(second.body));
+  assert.equal(second.status, 202, JSON.stringify(second.body));
   assert.equal(second.body.status, 'PROCESSING');
   assert.equal(aiCalls, 2, 'the first AI result must be replayed from D1; only the next stage may call the provider');
 
