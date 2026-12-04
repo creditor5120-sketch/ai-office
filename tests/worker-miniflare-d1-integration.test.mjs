@@ -1,14 +1,50 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Miniflare } from 'miniflare';
+import { Miniflare, createFetchMock } from 'miniflare';
 
 const ACCESS = 'miniflare-local-general-secret';
 const REPRESENTATIVE = 'miniflare-local-representative-secret';
 const TASK_ID = 'miniflare-approval-task';
 let mf;
 let db;
+let fetchMock;
 
 before(async () => {
+  fetchMock = createFetchMock();
+  fetchMock.disableNetConnect();
+  const planReply = JSON.stringify({
+    leadDepartment: '경영관리팀',
+    specialistIds: ['MA-02'],
+    collaboratingDepartments: [],
+    reason: '검증용 단일 담당자 배정',
+    priority: 'P3',
+    approvalRequired: false,
+    approvalReason: ''
+  });
+  const specialistReply = '사내 회의실 예약 운영 개선안\n\n현재 예약 절차를 점검하고 이용자 편의와 운영 효율을 높이는 개선안을 정리한다. '.repeat(12);
+  const aiReplies = [
+    planReply,
+    '실행계획: 예약 현황 조사, 운영 절차 정리, 개선안 작성, 담당 팀장 검수 순서로 진행한다.',
+    specialistReply,
+    '검수 판정: 승인\n\n결과물의 범위와 구성, 실행 가능성을 확인했으며 핵심 누락 사항이 없어 승인한다.',
+    JSON.stringify({ issues: [] }),
+    JSON.stringify({
+      judgment: '승인',
+      revisionChecks: [],
+      completedChanges: [],
+      unresolvedIssues: [],
+      newRisks: [],
+      verificationNeeded: [],
+      summary: '독립 검수 단계에서 승인 기준을 충족했다.'
+    })
+  ];
+  const aiOrigin = fetchMock.get('https://openrouter.ai');
+  for (const reply of aiReplies) {
+    aiOrigin.intercept({ method: 'POST', path: '/api/v1/chat/completions' }).reply(200, JSON.stringify({
+      choices: [{ message: { content: reply }, finish_reason: 'stop' }]
+    }));
+  }
+
   mf = new Miniflare({
     modules: true,
     scriptPath: new URL('../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js', import.meta.url).pathname,
@@ -16,8 +52,10 @@ before(async () => {
     d1Databases: { DB: 'sw-ai-office-miniflare-test' },
     bindings: {
       OFFICE_ACCESS_TOKEN: ACCESS,
-      REPRESENTATIVE_ACCESS_TOKEN: REPRESENTATIVE
+      REPRESENTATIVE_ACCESS_TOKEN: REPRESENTATIVE,
+      OPENROUTER_API_KEY: 'miniflare-local-ai-key'
     },
+    fetchMock,
     cf: false
   });
   await mf.ready;
@@ -205,4 +243,81 @@ test('Miniflare Worker rejects representative approval for partial work', async 
       AND event_type = 'REPRESENTATIVE_DECISION'
   `).first();
   assert.equal(count.total, 0);
+});
+
+
+test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead workflow with local D1 checkpoints', async () => {
+  const taskId = 'miniflare-full-workflow-task';
+  const employees = [
+    { id: 'COO', name: '알렉스', department: '본부장실', position: '본부장', instruction: '업무를 분석하고 배정한다.' },
+    { id: 'MA-01', name: '데니스', department: '경영관리팀', position: '경영관리팀장', instruction: '결과물을 검수한다.' },
+    { id: 'MA-02', name: '경영관리 담당자', department: '경영관리팀', position: '담당자', instruction: '업무 결과물을 작성한다.' }
+  ];
+  const payload = {
+    taskId,
+    idempotencyKey: taskId,
+    task: '회의실 예약 운영 절차 개선안 초안 작성',
+    employee: '단테',
+    employeeId: 'CEO',
+    employees
+  };
+  let finalResponse = null;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const response = await mf.dispatchFetch('https://worker.test/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + ACCESS
+      },
+      body: JSON.stringify(payload)
+    });
+    const body = await response.json();
+    if (body.status === 'PROCESSING') {
+      assert.equal(response.status, 202, JSON.stringify(body));
+      continue;
+    }
+    finalResponse = { status: response.status, body };
+    break;
+  }
+
+  assert.ok(finalResponse, 'the workflow should finish within the bounded resume loop');
+  assert.equal(finalResponse.status, 200, JSON.stringify(finalResponse.body));
+  assert.equal(finalResponse.body.taskId, taskId);
+  assert.equal(finalResponse.body.workflow.status, 'completed');
+  assert.equal(finalResponse.body.workflow.reviewGate.finalReleaseAllowed, true);
+  assert.equal(finalResponse.body.deliverables.length, 1);
+  assert.equal(finalResponse.body.deliverables[0].id, 'MA-02');
+  assert.equal(finalResponse.body.deliverables[0].status, 'completed');
+  assert.equal(finalResponse.body.finalReviewResults[0].judgment, '승인');
+
+  const savedTask = await db.prepare(
+    'SELECT status, current_stage, partial_result_json, lock_token FROM tasks WHERE task_id = ?'
+  ).bind(taskId).first();
+  assert.equal(savedTask.status, 'COMPLETED');
+  assert.equal(savedTask.lock_token, null);
+  const savedReport = JSON.parse(savedTask.partial_result_json);
+  assert.equal(savedReport.workflow.reviewGate.finalReleaseAllowed, true);
+
+  const checkpoints = await db.prepare(
+    'SELECT stage_key FROM task_checkpoints WHERE task_id = ? ORDER BY stage_key'
+  ).bind(taskId).all();
+  assert.equal(checkpoints.results.length, 6);
+  assert.deepEqual(checkpoints.results.map(item => item.stage_key), [
+    'v51_ai_call_0',
+    'v51_ai_call_1',
+    'v51_ai_call_2',
+    'v51_ai_call_3',
+    'v51_ai_call_4',
+    'v51_ai_call_5'
+  ]);
+
+  const events = await db.prepare(
+    'SELECT event_type, stage FROM task_events WHERE task_id = ? ORDER BY created_at, rowid'
+  ).bind(taskId).all();
+  assert.ok(events.results.some(event => event.event_type === 'TASK_ACCEPTED'));
+  assert.ok(events.results.some(event => event.event_type === 'TASK_COMPLETED'));
+  assert.ok(events.results.some(event => event.event_type === 'WORKFLOW_STAGE_COMPLETED'));
+  assert.ok(events.results.some(event => String(event.stage || '').includes('본부장 업무 분석 및 배정')));
+  assert.ok(events.results.some(event => String(event.stage || '').includes('팀장 2차 최종 검수')));
 });
