@@ -11,13 +11,13 @@ export function suppressDuplicateCompletedProposal({ patch, summary = "", ration
   const evidence = hasCompletedRepresentativeRoutingEvidence(officeSource, regressionTest);
   const touchesRouting = typeof patch === "string" && (
     patch.includes(REPRESENTATIVE_ROUTING_EXPRESSION) ||
-    /^(?:\\+|-).*?(?:selectedPerson|employeeId|employeeName|CEO|COO|단테|알렉스).*?(?:selectedPerson|employeeId|employeeName|CEO|COO|단테|알렉스)/m.test(patch)
+    /^(?:\+|-).*?(?:selectedPerson|employeeId|employeeName|CEO|COO|단테|알렉스).*?(?:selectedPerson|employeeId|employeeName|CEO|COO|단테|알렉스)/m.test(patch)
   );
   if (!evidence || !touchesRouting) {
     return { patch, rejected: false, reason: "" };
   }
 
-  const proposal = [summary, rationale].join("\\n");
+  const proposal = [summary, rationale].join("\n");
   const label = /대표|단테|알렉스|CEO|COO|representative|director/i.test(proposal)
     ? "완료된 대표 단테 → 본부장 알렉스 라우팅"
     : "완료된 대표 라우팅";
