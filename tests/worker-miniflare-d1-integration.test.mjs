@@ -1,0 +1,207 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { Miniflare } from 'miniflare';
+
+const ACCESS = 'miniflare-local-general-secret';
+const REPRESENTATIVE = 'miniflare-local-representative-secret';
+const TASK_ID = 'miniflare-approval-task';
+let mf;
+let db;
+
+before(async () => {
+  mf = new Miniflare({
+    modules: true,
+    scriptPath: new URL('../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js', import.meta.url).pathname,
+    compatibilityDate: '2026-12-04',
+    d1Databases: { DB: 'sw-ai-office-miniflare-test' },
+    bindings: {
+      OFFICE_ACCESS_TOKEN: ACCESS,
+      REPRESENTATIVE_ACCESS_TOKEN: REPRESENTATIVE
+    },
+    cf: false
+  });
+  await mf.ready;
+  db = await mf.getD1Database('DB');
+  await db.exec(`
+    CREATE TABLE tasks (
+      task_id TEXT PRIMARY KEY,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      task TEXT NOT NULL,
+      status TEXT NOT NULL,
+      current_stage TEXT,
+      input_json TEXT,
+      partial_result_json TEXT,
+      error_message TEXT,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      started_at TEXT,
+      completed_at TEXT,
+      control_request TEXT NOT NULL DEFAULT 'NONE',
+      lock_token TEXT,
+      lease_expires_at TEXT,
+      execution_version TEXT,
+      checkpoint_stage TEXT,
+      checkpoint_json TEXT
+    );
+    CREATE TABLE task_events (
+      event_id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      actor TEXT,
+      stage TEXT,
+      detail_json TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE task_checkpoints (
+      checkpoint_id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      stage_key TEXT NOT NULL,
+      stage_name TEXT,
+      checkpoint_json TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE(task_id, stage_key)
+    );
+  `);
+  const report = {
+    reply: 'Miniflare 실제 Worker 보고서',
+    workflow: {
+      status: 'COMPLETED',
+      resultStatus: '승인',
+      reviewGate: { finalReleaseAllowed: true }
+    },
+    deliverables: [{ id: 'MA-02', status: 'completed', content: '실제 D1 검증 결과물' }]
+  };
+  await db.prepare(`
+    INSERT INTO tasks
+      (task_id, idempotency_key, task, status, current_stage, input_json,
+       partial_result_json, attempt_count, created_at, updated_at, completed_at)
+    VALUES (?, ?, ?, 'COMPLETED', ?, '{}', ?, 1, ?, ?, ?)
+  `).bind(
+    TASK_ID, TASK_ID, 'Miniflare 실제 D1 승인 검증', '최종 검수',
+    JSON.stringify(report),
+    '2026-12-04T00:00:00.000Z',
+    '2026-12-04T00:01:00.000Z',
+    '2026-12-04T00:01:00.000Z'
+  ).run();
+  await db.prepare(`
+    INSERT INTO task_events
+      (event_id, task_id, event_type, actor, stage, detail_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    'miniflare-seed-event', TASK_ID, 'WORKFLOW_STAGE_COMPLETED',
+    '알렉스', '최종 검수',
+    JSON.stringify({ outcome: 'Miniflare D1 원본 이력 확인' }),
+    '2026-12-04T00:01:00.000Z'
+  ).run();
+});
+
+after(async () => {
+  if (mf) await mf.dispose();
+});
+
+async function callWorker(body, { representative = true } = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer ' + ACCESS
+  };
+  if (representative) {
+    headers['X-Representative-Authorization'] = 'Bearer ' + REPRESENTATIVE;
+  }
+  const response = await mf.dispatchFetch('https://worker.test/', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body)
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+test('Miniflare workerd executes the actual Worker against a local D1 binding', async () => {
+  const unauthorized = await callWorker(
+    { action: 'get_task_history', taskId: TASK_ID },
+    { representative: false }
+  );
+  assert.equal(unauthorized.status, 401);
+
+  const history = await callWorker({ action: 'get_task_history', taskId: TASK_ID });
+  assert.equal(history.status, 200, JSON.stringify(history.body));
+  assert.equal(history.body.task.taskId, TASK_ID);
+  assert.equal(history.body.task.status, 'COMPLETED');
+  assert.equal(history.body.events.length, 1);
+  assert.equal(history.body.events[0].detail.outcome, 'Miniflare D1 원본 이력 확인');
+
+  const approved = await callWorker({
+    action: 'representative_decision',
+    taskId: TASK_ID,
+    decision: 'APPROVE'
+  });
+  assert.equal(approved.status, 200, JSON.stringify(approved.body));
+  assert.equal(approved.body.decision, 'APPROVE');
+  assert.equal(approved.body.finalReleaseAllowed, true);
+
+  const duplicate = await callWorker({
+    action: 'representative_decision',
+    taskId: TASK_ID,
+    decision: 'APPROVE'
+  });
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicate.body.duplicate, true);
+
+  const conflict = await callWorker({
+    action: 'representative_decision',
+    taskId: TASK_ID,
+    decision: 'REJECT',
+    reason: '이미 승인된 결정의 덮어쓰기 차단 확인'
+  });
+  assert.equal(conflict.status, 409);
+
+  const decision = await callWorker({
+    action: 'get_representative_decision',
+    taskId: TASK_ID
+  });
+  assert.equal(decision.status, 200);
+  assert.equal(decision.body.decision, 'APPROVE');
+
+  const audit = await db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM task_events
+    WHERE task_id = ? AND event_type = 'REPRESENTATIVE_DECISION'
+  `).bind(TASK_ID).first();
+  assert.equal(audit.total, 1);
+});
+
+test('Miniflare Worker rejects representative approval for partial work', async () => {
+  const report = {
+    workflow: {
+      status: 'PARTIAL_COMPLETED',
+      resultStatus: '부분 완료',
+      reviewGate: { finalReleaseAllowed: true }
+    },
+    deliverables: [{ id: 'MA-02', status: 'completed' }]
+  };
+  await db.prepare(`
+    INSERT INTO tasks
+      (task_id, idempotency_key, task, status, current_stage, input_json,
+       partial_result_json, attempt_count, created_at, updated_at, completed_at)
+    VALUES (?, ?, ?, 'PARTIAL_COMPLETED', ?, '{}', ?, 1, ?, ?, ?)
+  `).bind(
+    'miniflare-partial-task', 'miniflare-partial-task', '부분 완료 승인 차단',
+    '부분 완료', JSON.stringify(report),
+    '2026-12-04T00:02:00.000Z',
+    '2026-12-04T00:03:00.000Z',
+    '2026-12-04T00:03:00.000Z'
+  ).run();
+
+  const response = await callWorker({
+    action: 'representative_decision',
+    taskId: 'miniflare-partial-task',
+    decision: 'APPROVE'
+  });
+  assert.equal(response.status, 409);
+  const count = await db.prepare(`
+    SELECT COUNT(*) AS total FROM task_events
+    WHERE task_id = 'miniflare-partial-task'
+      AND event_type = 'REPRESENTATIVE_DECISION'
+  `).first();
+  assert.equal(count.total, 0);
+});
