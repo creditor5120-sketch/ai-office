@@ -143,7 +143,7 @@ if (duplicateProposal.rejected) {
   patch = duplicateProposal.patch;
   guardRejection = duplicateProposal.reason;
   result.summary = "이미 구현·검증된 대표 라우팅의 중복 수정안을 거부했습니다.";
-  result.rationale = (result.rationale || "") + "\\n\\n" + guardRejection;
+  result.rationale = (result.rationale || "") + "\n\n" + guardRejection;
   console.log(guardRejection);
 }
 // Protect the verified minimum capacity without freezing the exact number of desks.
