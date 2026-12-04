@@ -290,6 +290,25 @@ test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead 
   assert.equal(finalResponse.body.deliverables[0].id, 'MA-02');
   assert.equal(finalResponse.body.deliverables[0].status, 'completed');
   assert.equal(finalResponse.body.finalReviewResults[0].judgment, '승인');
+  assert.equal(finalResponse.body.workflow.leadDepartment, '경영관리팀');
+  assert.equal(finalResponse.body.workflow.teamLeader, '데니스');
+  assert.equal(finalResponse.body.workflow.externalExecution, 'not_performed');
+  assert.equal(finalResponse.body.workflow.executionStatus, 'ai_review_approved_external_not_performed');
+
+  const representativeApproval = await callWorker({
+    action: 'representative_decision',
+    taskId,
+    decision: 'APPROVE'
+  });
+  assert.equal(representativeApproval.status, 200, JSON.stringify(representativeApproval.body));
+  assert.equal(representativeApproval.body.decision, 'APPROVE');
+
+  const representativeReadback = await callWorker({
+    action: 'get_representative_decision',
+    taskId
+  });
+  assert.equal(representativeReadback.status, 200);
+  assert.equal(representativeReadback.body.decision, 'APPROVE');
 
   const savedTask = await db.prepare(
     'SELECT status, current_stage, partial_result_json, lock_token FROM tasks WHERE task_id = ?'
