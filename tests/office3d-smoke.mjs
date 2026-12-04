@@ -121,7 +121,12 @@ try {
   await page.route('https://ai-office-api.creditor5120.workers.dev/', async route => {
     const method = route.request().method();
     if (method === 'OPTIONS') {
-      await route.continue();
+      await route.fulfill({ status: 204, headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Representative-Authorization',
+        'Access-Control-Max-Age': '86400'
+      } });
       return;
     }
     const body = JSON.parse(route.request().postData() || '{}');
@@ -225,6 +230,15 @@ try {
     localStorage.setItem('swAIOffice3DTaskHistory', JSON.stringify([record]));
   }, restoreFixture);
   await page.route('https://ai-office-api.creditor5120.workers.dev/', async route => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Representative-Authorization',
+        'Access-Control-Max-Age': '86400'
+      } });
+      return;
+    }
     const body = route.request().postDataJSON();
     if (body.action === 'get_task_history') {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
