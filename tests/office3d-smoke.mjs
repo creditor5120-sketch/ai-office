@@ -283,6 +283,8 @@ try {
   await page.locator('#detailEmployeeList .detailPerson[data-emp="COO"]').click();
   const refreshedHistoryItem = page.locator('#taskHistoryList .historyItem').filter({ hasText: '복원 테스트 업무 지시' });
   await refreshedHistoryItem.waitFor({ state: 'visible', timeout: 5000 });
+  if (await page.locator('#modal').isVisible()) await page.locator('#close').click();
+  await page.locator('#modal').waitFor({ state: 'hidden', timeout: 5000 });
   // 직원 전환 뒤 서버 원본 이력을 다시 조회하도록 업무 기록을 명시적으로 재선택한다.
   await refreshedHistoryItem.click();
   await page.locator('#detailMessages').getByText('서버 원본 감사 이력').waitFor({ state: 'visible', timeout: 10000 });
