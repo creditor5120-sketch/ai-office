@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { suppressDuplicateCompletedProposal } from "./ai-autopilot-guards.mjs";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
@@ -131,6 +132,20 @@ if (typeof result.patch !== "string" || typeof result.summary !== "string") {
 }
 let patch = result.patch.trim();
 let guardRejection = "";
+const duplicateProposal = suppressDuplicateCompletedProposal({
+  patch,
+  summary: result.summary,
+  rationale: result.rationale || "",
+  officeSource: files.find(file => file.path === "office3d.html")?.content || "",
+  regressionTest: files.find(file => file.path === "tests/office3d-entrypoint.test.mjs")?.content || ""
+});
+if (duplicateProposal.rejected) {
+  patch = duplicateProposal.patch;
+  guardRejection = duplicateProposal.reason;
+  result.summary = "이미 구현·검증된 대표 라우팅의 중복 수정안을 거부했습니다.";
+  result.rationale = (result.rationale || "") + "\n\n" + guardRejection;
+  console.log(guardRejection);
+}
 // Protect the verified minimum capacity without freezing the exact number of desks.
 // The office may legitimately add seats; regression tests must preserve a minimum of 31.
 const patchLines = patch.split("\n");

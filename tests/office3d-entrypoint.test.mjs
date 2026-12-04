@@ -26,6 +26,7 @@ test('GitHub Pages root opens the integrated 3D office', async () => {
   assert.match(office, /clearPendingTask\(taskId\)/);
     assert.match(office, /u\.workStatus==='협업 중'/);
   assert.match(office, /const isRepresentative=selected\?\.userData\.person\.id==='CEO'/);
+  assert.ok(office.includes("selectedPerson?.id==='CEO'?staff.find(person=>person.id==='COO'):selectedPerson"), '대표 단테 지시는 본부장 알렉스에게 라우팅되고 다른 직원 선택은 유지되어야 합니다.');
   assert.match(office, /location\.protocol==='file:'/);
   assert.match(office, /GitHub Pages에 배포된 SW AI OFFICE 주소/);
   assert.match(office, /대표이사 전사 업무 보고함/);
