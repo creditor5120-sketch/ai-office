@@ -25,8 +25,8 @@ jobs:
         with:
           node-version: 20
 
-      - name: SQLite 기반 Worker D1 통합 테스트 의존성 설치
-        run: npm install --no-save --no-package-lock sql.js@1.13.0
+      - name: Worker 런타임 및 D1 통합 테스트 의존성 설치
+        run: npm install --no-save --no-package-lock sql.js@1.13.0 miniflare@3
 
       - name: 핵심 정적 회귀 테스트
-        run: node --test tests/office3d-entrypoint.test.mjs tests/ai-autopilot-guards.test.mjs tests/worker-d1-sqlite-integration.test.mjs
+        run: node --test tests/office3d-entrypoint.test.mjs tests/ai-autopilot-guards.test.mjs tests/worker-d1-sqlite-integration.test.mjs tests/worker-miniflare-d1-integration.test.mjs
