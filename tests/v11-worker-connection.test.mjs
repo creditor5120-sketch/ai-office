@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+test('v11 exposes a read-only Worker connection check', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  assert.match(html, /id="srvTest"/);
+  assert.match(html, /action:"get_recent_tasks",limit:1/);
+  assert.match(html, /"Authorization":"Bearer "\+token/);
+  assert.match(html, /"X-Representative-Authorization":"Bearer "\+rep/);
+  assert.match(html, /response\.ok&&Array\.isArray\(data\.tasks\)/);
+  assert.match(html, /보안을 위해 HTTPS 주소만 연결할 수 있습니다/);
+  assert.doesNotMatch(html.match(/\$\("#srvTest"\)\.onclick=async\(\)=>\{([\s\S]*?)\n\};/)?.[1] || '', /representative_decision|create_task|task:/);
+});
