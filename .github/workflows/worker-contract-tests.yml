@@ -1,0 +1,40 @@
+name: SW AI OFFICE Worker and v11 connection contract tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "office-v11-preview.html"
+      - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
+      - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
+      - "tests/v11-worker-connection.test.mjs"
+      - "tests/worker-auth-audit.test.mjs"
+      - "tests/worker-d1-sqlite-integration.test.mjs"
+      - ".github/workflows/worker-contract-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "office-v11-preview.html"
+      - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
+      - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
+      - "tests/v11-worker-connection.test.mjs"
+      - "tests/worker-auth-audit.test.mjs"
+      - "tests/worker-d1-sqlite-integration.test.mjs"
+      - ".github/workflows/worker-contract-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install SQLite test dependency
+        run: npm install --no-save --no-package-lock sql.js@1.13.0
+      - name: Validate v11 and Worker contracts
+        run: node --test tests/v11-worker-connection.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs
