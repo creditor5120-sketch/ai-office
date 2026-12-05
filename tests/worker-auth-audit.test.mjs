@@ -693,3 +693,18 @@ test('checkpoint stage-key parser accepts numeric indices from persisted checkpo
 test('re-review audit participants include both specialists and their team leaders', () => {
   assert.match(source, /setCurrentStage\("검수 지적사항 실제 수정 및 재검수", \{ responsibleRole: "담당 전문 직원 및 팀장", participants: \[\.\.\.new Set\(\[\.\.\.\(specialistResults \|\| \[\]\)\.map\(item => item\.name\), \.\.\.\(specialistResults \|\| \[\]\)\.map\(item => getTeamLeader\(item\)\?\.name\)\.filter\(Boolean\)\]\)\]/);
 });
+
+
+test('v51.26 deployment checklist matches the read-only v11 connection contract', async () => {
+  const guide = await readFile(new URL('../docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md', import.meta.url), 'utf8');
+  assert.match(source, /get_recent_tasks/);
+  assert.match(source, /REPRESENTATIVE_ACCESS_TOKEN/);
+  assert.match(source, /env\.DB\.prepare/);
+  assert.match(guide, /v51\.26/);
+  assert.match(guide, /get_recent_tasks/);
+  assert.match(guide, /OFFICE_ACCESS_TOKEN/);
+  assert.match(guide, /REPRESENTATIVE_ACCESS_TOKEN/);
+  assert.match(guide, /D1 바인딩 이름: `DB`/);
+  assert.match(guide, /400 업무 지시 내용이 비어 있습니다/);
+  assert.match(guide, /배포 완료로 표시하지 않는다/);
+});
