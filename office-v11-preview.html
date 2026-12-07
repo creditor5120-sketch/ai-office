@@ -2308,20 +2308,23 @@ async function srvRun(job){
       }
       const d=r.data||{};
       if(r.status===200&&d.reply)return d;
-      if(r.status===200&&d.status)throw stop(d.message||("업무 상태: "+d.status),false);
-      const retry=r.status===202||r.status===429||(r.status===409&&(d.resumeRequired||/처리 중|잠금/.test(String(d.error||""))));
+      // Worker는 체크포인트 저장 후 재개가 필요한 경우 HTTP 200 + resumeRequired로 반환할 수 있다.
+      // 이 응답을 일반 오류로 처리하면 첫 AI 호출 뒤 업무가 중단되고 대기 업무도 삭제된다.
+      const quotaWait=r.status===429||d.status==="WAITING_FOR_API_QUOTA";
+      const retry=r.status===202||r.status===429||(r.status===200&&d.resumeRequired===true)||(r.status===409&&(d.resumeRequired||/처리 중|잠금/.test(String(d.error||""))));
       if(retry){
-        const wait=Math.min(Math.max(Number(d.resumeDelayMs)||1500,1200),600000);
-        if(r.status===429){
+        const wait=Math.min(Math.max(Number(d.resumeDelayMs)||(quotaWait?30000:1500),1200),600000);
+        if(quotaWait){
           quotaWaits++;
-          if(quotaWaits===1){wfLog("Gemini 사용 한도로 대기 중입니다. 한도가 풀리면 자동으로 이어서 처리합니다.");drawChat();}
-          if(quotaWaits>6)throw stop("Gemini 사용 한도가 풀리지 않아 잠시 멈췄습니다.",true);
-          srvLive.note="Gemini 사용 한도 대기 중 — 약 "+srvFmt(wait)+" 뒤 다시 시도합니다("+quotaWaits+"/6)";
+          if(quotaWaits===1){wfLog("AI API 사용 한도로 대기 중입니다. 한도가 풀리면 자동으로 이어서 처리합니다.");drawChat();}
+          if(quotaWaits>6)throw stop("AI API 사용 한도가 풀리지 않아 잠시 멈췄습니다.",true);
+          srvLive.note="AI API 사용 한도 대기 중 — 약 "+srvFmt(wait)+" 뒤 다시 시도합니다("+quotaWaits+"/6)";
         }else if(r.status===409)srvLive.note="다른 처리가 끝나기를 기다리는 중입니다";
-        else srvLive.note="서버 응답 정상 — 다음 단계를 이어서 진행합니다";
+        else srvLive.note="서버 체크포인트 저장 확인 — 다음 단계를 자동으로 이어서 진행합니다";
         await sleep(wait);
         continue;
       }
+      if(r.status===200&&d.status)throw stop(d.message||d.error||("업무 상태: "+d.status),false);
       const msg=(d.error||("서버 응답 오류 "+r.status))+(d.currentStage?" (단계: "+d.currentStage+")":"");
       throw stop(msg,r.status===500);
     }
