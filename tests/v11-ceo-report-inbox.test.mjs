@@ -56,3 +56,15 @@ test('CEO inbox status reports active, waiting, and failed server tasks', () => 
   assert.match(html, /const failedCount=tasks\.filter\(task=>String\(task\.status\|\|""\)\.toUpperCase\(\)==="PROCESSING_FAILED"\)/);
   assert.match(html, /진행\/대기 "\+activeCount\+"건 · 실패 "\+failedCount\+"건/);
 });
+
+test('one failed D1 history lookup does not stop restoring later CEO reports', () => {
+  const start = html.indexOf('async function srvRestoreCeoReportInbox(){');
+  const end = html.indexOf('$("#ceoReportRefresh").onclick', start);
+  assert.ok(start >= 0 && end > start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /let historyErrors=0/);
+  assert.match(restore, /if\(detail\.status!==200\|\|!detail\.data\|\|!detail\.data\.result\)\{historyErrors\+\+;continue;\}/);
+  assert.match(restore, /if\(typeof result\.reply!=="string"\|\|!result\.reply\.trim\(\)\)\{historyErrors\+\+;continue;\}/);
+  assert.match(restore, /catch\(error\)\{historyErrors\+\+;/);
+  assert.match(restore, /상세 이력 조회 실패 "\+historyErrors\+"건/);
+});
