@@ -2295,6 +2295,18 @@ async function srvApplyProgress(taskId){
   }catch(e){}
 }
 async function srvRun(job){
+  // 저장된 이어하기 데이터가 손상되었거나 구버전 형식이면 Worker에 보내기 전에 차단한다.
+  // 빈 업무 지시·COO 누락은 서버에서 400으로 거절되므로 원인을 화면에서 명확히 알린다.
+  const payload=job&&job.payload;
+  if(!payload||typeof payload.task!=="string"||!payload.task.trim()){
+    throw new Error("저장된 업무 지시 내용이 비어 있어 서버로 전송하지 않았습니다. 새 업무 지시를 입력해 주세요.");
+  }
+  if(!Array.isArray(payload.employees)||!payload.employees.some(employee=>employee&&String(employee.id)==="COO")){
+    throw new Error("업무 담당자 명단에 알렉스 본부장(COO)이 없어 서버로 전송하지 않았습니다. 새로고침 후 다시 시도해 주세요.");
+  }
+  if(!job.taskId||String(payload.taskId||"")!==String(job.taskId)||String(payload.idempotencyKey||"")!==String(job.taskId)){
+    throw new Error("저장된 업무 식별 정보가 일치하지 않아 중복 접수를 방지했습니다. 새 업무 지시를 입력해 주세요.");
+  }
   st.wfRun=true;srvLastStage="";
   Object.assign(srvLive,{on:true,start:Date.now(),stage:"",calls:0,fails:0,lastEvt:0,lastResp:Date.now(),note:""});
   setPhase("alex","업무 검토 중");
