@@ -33,3 +33,13 @@ test('v11 resumes checkpointed Worker responses returned with HTTP 200', async (
   );
   assert.match(runner, /서버 체크포인트 저장 확인/);
 });
+
+test('v11 automatically retries resumable tasks with persisted exponential backoff', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  assert.match(html, /function srvScheduleResume\(job,increment\)/);
+  assert.match(html, /saved\.retryAttempt=attempt/);
+  assert.match(html, /saved\.nextRetryAt=due/);
+  assert.match(html, /else srvScheduleResume\(job,true\)/);
+  assert.match(html, /srvScheduleResume\(srvPendingGet\(\),false\)/);
+  assert.match(html, /업무와 체크포인트를 보존했습니다\. 자동 재개를 예약했습니다/);
+});
