@@ -192,6 +192,28 @@ try {
     const panel = document.querySelector('#loading');
     return !panel || getComputedStyle(panel).display === 'none' || panel.textContent.includes('초기화 오류');
   }, { timeout: 45000 });
+  // Re-register the mocked Worker route after navigation so the resume assertion
+  // observes the request made by the freshly loaded document, not a stale route.
+  await page.unroute('https://ai-office-api.creditor5120.workers.dev/');
+  await page.route('https://ai-office-api.creditor5120.workers.dev/', async route => {
+    const method = route.request().method();
+    if (method === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Representative-Authorization',
+        'Access-Control-Max-Age': '86400'
+      } });
+      return;
+    }
+    const body = JSON.parse(route.request().postData() || '{}');
+    if (!body.action && body.employeeId) {
+      routedPayloads.push(body);
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'smoke route capture' }) });
+    } else {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
+    }
+  });
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#pendingTaskRecovery').waitFor({ state: 'visible', timeout: 5000 });
   const previousResumeErrorCount = await page.locator('#chatHistory .chatBubble').filter({ hasText: '처리 오류: smoke route capture' }).count();
