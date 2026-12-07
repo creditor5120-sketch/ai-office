@@ -43,3 +43,13 @@ test('v11 automatically retries resumable tasks with persisted exponential backo
   assert.match(html, /srvScheduleResume\(srvPendingGet\(\),false\)/);
   assert.match(html, /업무와 체크포인트를 보존했습니다\. 자동 재개를 예약했습니다/);
 });
+
+test('v11 does not overwrite a persisted task when another directive is submitted', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  const start = html.indexOf('if(e.id==="alex"&&st.wfOn)');
+  const end = html.indexOf('if(st.busy[e.id])return;', start);
+  assert.ok(start >= 0 && end > start, 'Alex workflow send guard must exist');
+  const sendGuard = html.slice(start, end);
+  assert.match(sendGuard, /srvCfg\.on&&srvPendingGet\(\)&&text\.trim\(\)!=="이어서"/);
+  assert.match(sendGuard, /기존 업무가 끝난 뒤 새 업무를 접수하겠습니다/);
+});
