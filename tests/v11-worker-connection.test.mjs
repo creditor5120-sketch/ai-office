@@ -19,6 +19,18 @@ test('v11 distinguishes general and representative token authentication failures
   assert.match(html, /대표 전용 토큰이 Worker Secret과 일치하지 않습니다/);
 });
 
+test('v11 rejects corrupt persisted workflow payloads before sending Worker requests', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  const start = html.indexOf('async function srvRun(job)');
+  const end = html.indexOf('function srvShowResult(d)', start);
+  assert.ok(start >= 0 && end > start, 'srvRun must exist');
+  const runner = html.slice(start, end);
+  assert.match(runner, /typeof payload\.task!=="string"\|\|!payload\.task\.trim\(\)/);
+  assert.match(runner, /payload\.employees\.some\(employee=>employee&&String\(employee\.id\)==="COO"\)/);
+  assert.match(runner, /String\(payload\.taskId\|\|""\)!==String\(job\.taskId\)/);
+  assert.ok(runner.indexOf('저장된 업무 지시 내용이 비어 있어 서버로 전송하지 않았습니다') < runner.indexOf('srvPost(job.payload)'));
+});
+
 test('v11 resumes checkpointed Worker responses returned with HTTP 200', async () => {
   const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
   const start = html.indexOf('async function srvRun(job)');
