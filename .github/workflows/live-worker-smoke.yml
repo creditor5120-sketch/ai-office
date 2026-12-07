@@ -17,9 +17,29 @@ jobs:
         run: |
           set -euo pipefail
           URL="https://ai-office-api.creditor5120.workers.dev/"
+          ORIGIN="https://creditor5120-sketch.github.io"
+
+          PREFLIGHT_CODE=$(curl --silent --show-error --max-time 20 \
+            --dump-header preflight.headers --output /dev/null --write-out "%{http_code}" \
+            --request OPTIONS "$URL" \
+            --header "Origin: $ORIGIN" \
+            --header "Access-Control-Request-Method: POST" \
+            --header "Access-Control-Request-Headers: content-type,authorization,x-representative-authorization")
+          echo "CORS_PREFLIGHT_STATUS=$PREFLIGHT_CODE"
+          if [ "$PREFLIGHT_CODE" != "200" ] && [ "$PREFLIGHT_CODE" != "204" ]; then
+            cat preflight.headers
+            echo "FAIL: production Worker rejected the browser CORS preflight."
+            exit 1
+          fi
+          grep -Eiq "^Access-Control-Allow-Origin: $ORIGIN\\r?$" preflight.headers
+          grep -Eiq "^Access-Control-Allow-Methods:.*POST.*OPTIONS" preflight.headers
+          grep -Eiq "^Access-Control-Allow-Headers:.*Content-Type.*Authorization.*X-Representative-Authorization" preflight.headers
+          echo "PASS: GitHub Pages origin and required authorization headers are allowed by CORS."
+
           CODE=$(curl --silent --show-error --max-time 20 \
             --output response.json --write-out "%{http_code}" \
             --request POST "$URL" \
+            --header "Origin: $ORIGIN" \
             --header "Content-Type: application/json" \
             --data '{"action":"get_recent_tasks","limit":1}')
           echo "HTTP_STATUS=$CODE"
