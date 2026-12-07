@@ -1793,15 +1793,16 @@ async function srvRestoreCeoReportInbox(){
     if(recent.status!==200)throw new Error(recent.data.error||("최근 업무 조회 실패 ("+recent.status+")"));
     const tasks=Array.isArray(recent.data.tasks)?recent.data.tasks:[];
     const histories=[];
+    let historyErrors=0;
     let cursor=0;
     const worker=async()=>{
       while(cursor<tasks.length){
         const task=tasks[cursor++];
         try{
           const detail=await srvPost({action:"get_task_history",taskId:String(task.taskId||"")},srvReadAuth());
-          if(detail.status!==200||!detail.data||!detail.data.result)return;
+          if(detail.status!==200||!detail.data||!detail.data.result){historyErrors++;continue;}
           const result=detail.data.result;
-          if(typeof result.reply!=="string"||!result.reply.trim())return;
+          if(typeof result.reply!=="string"||!result.reply.trim()){historyErrors++;continue;}
           const gate=(result.workflow&&result.workflow.reviewGate)||{};
           const deliverables=Array.isArray(result.deliverables)?result.deliverables:[];
           const reviews=Array.isArray(result.finalReviewResults)?result.finalReviewResults:[];
@@ -1823,7 +1824,7 @@ async function srvRestoreCeoReportInbox(){
             t:taskInfo.completedAt||taskInfo.updatedAt||taskInfo.createdAt||"",
             act:{taskId:taskInfo.taskId,releaseAllowed,blockers,gateNotes}
           });
-        }catch(error){/* 개별 업무 조회 실패는 다른 보고 복원을 막지 않습니다. */}
+        }catch(error){historyErrors++;/* 개별 업무 조회 실패는 다른 보고 복원을 막지 않습니다. */}
       }
     };
     await Promise.all(Array.from({length:Math.min(4,tasks.length)},()=>worker()));
@@ -1836,7 +1837,7 @@ async function srvRestoreCeoReportInbox(){
     if(st.sel==="ceo1")drawChat();
     const activeCount=tasks.filter(task=>["RECEIVED","PROCESSING","PAUSED","WAITING_FOR_API_QUOTA"].includes(String(task.status||"").toUpperCase())).length;
     const failedCount=tasks.filter(task=>String(task.status||"").toUpperCase()==="PROCESSING_FAILED").length;
-    if(source)source.textContent="서버 업무 "+tasks.length+"건 확인 · 진행/대기 "+activeCount+"건 · 실패 "+failedCount+"건 · 최종 보고 "+histories.length+"건 복원 · 다른 기기에서도 동일한 서버 기록을 조회합니다.";
+    if(source)source.textContent="서버 업무 "+tasks.length+"건 확인 · 진행/대기 "+activeCount+"건 · 실패 "+failedCount+"건 · 최종 보고 "+histories.length+"건 복원 · 상세 이력 조회 실패 "+historyErrors+"건 · 다른 기기에서도 동일한 서버 기록을 조회합니다.";
   }catch(error){
     if(source)source.textContent="서버 보고를 불러오지 못했습니다: "+String(error&&error.message||error)+" · 브라우저에 저장된 기존 보고는 유지됩니다.";
   }finally{
