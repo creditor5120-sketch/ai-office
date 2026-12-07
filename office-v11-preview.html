@@ -2405,6 +2405,25 @@ async function srvRestoreDecisionHistory(){
   if(changed){srvSaveHistory();if(st.sel==="ceo1")drawChat();}
 }
 function srvPendingGet(){try{return JSON.parse((function(){try{return localStorage.getItem(SRV_PENDING);}catch(e){return null;}})()||"null");}catch(e){return null;}}
+let srvRetryTimer=null;
+function srvScheduleResume(job,increment){
+  if(!job||!job.taskId||!srvCfg.on||!srvCfg.url||!srvCfg.token)return;
+  const saved=srvPendingGet();
+  if(!saved||saved.taskId!==job.taskId)return;
+  const attempt=Math.max(0,Number(saved.retryAttempt)||0)+(increment?1:0);
+  saved.retryAttempt=attempt;
+  const backoff=Math.min(300000,15000*Math.pow(2,Math.min(Math.max(0,attempt-1),5)));
+  const due=increment?Date.now()+backoff:Math.max(Date.now()+1500,Number(saved.nextRetryAt)||0);
+  saved.nextRetryAt=due;
+  try{localStorage.setItem(SRV_PENDING,JSON.stringify(saved));}catch(e){}
+  if(srvRetryTimer)clearTimeout(srvRetryTimer);
+  srvRetryTimer=setTimeout(()=>{
+    srvRetryTimer=null;
+    if(!st.wfRun&&srvPendingGet()&&srvCfg.on&&srvCfg.url&&srvCfg.token){
+      runDirectiveServer("이어서",null,true);
+    }
+  },Math.max(1000,due-Date.now()));
+}
 async function runDirectiveServer(text,f,auto){
   const h=st.hist.alex=st.hist.alex||[];
   if(location.protocol==="file:"){
@@ -2437,7 +2456,8 @@ async function runDirectiveServer(text,f,auto){
     srvShowResult(d);
   }catch(err){
     if(!err.keep){try{localStorage.removeItem(SRV_PENDING);}catch(e){}}
-    wfLog("⚠ 업무 진행 중 문제가 발생했습니다: "+(err&&err.message?err.message:String(err))+(err&&err.keep?"\n'이어서'라고 입력하면 저장된 지점부터 이어서 처리합니다.":"\n내용을 확인한 뒤 다시 지시해 주세요."));
+    else srvScheduleResume(job,true);
+    wfLog("⚠ 업무 진행 중 문제가 발생했습니다: "+(err&&err.message?err.message:String(err))+(err&&err.keep?"\n업무와 체크포인트를 보존했습니다. 자동 재개를 예약했습니다.":"\n내용을 확인한 뒤 다시 지시해 주세요."));
   }finally{
     st.wfRun=false;Object.keys(st.phase).forEach(id=>setPhase(id,null));
     srvSaveHistory();
@@ -2565,7 +2585,7 @@ function boot3dSafe(){
 }
 boot3dSafe();
 window.addEventListener("load",function(){setTimeout(boot3dSafe,250);});
-try{if(srvCfg.on&&srvCfg.url&&srvCfg.token&&srvPendingGet())setTimeout(()=>runDirectiveServer("이어서",null,true),1500);}catch(e){}
+try{if(srvCfg.on&&srvCfg.url&&srvCfg.token&&srvPendingGet())srvScheduleResume(srvPendingGet(),false);}catch(e){}
 try{if(srvCfg.on&&srvCfg.url&&srvCfg.token&&srvCfg.rep)setTimeout(()=>srvRestoreCeoReportInbox(),3000);}catch(e){}
 try{if(window.claude&&claude.use)claude.use("sample").then(s=>{sampleFn=s;updateEngineBadge();}).catch(()=>{});}catch(e){}
 </script>
