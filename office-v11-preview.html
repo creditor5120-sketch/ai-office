@@ -1834,7 +1834,9 @@ async function srvRestoreCeoReportInbox(){
     srvSaveHistory();
     await srvRestoreDecisionHistory();
     if(st.sel==="ceo1")drawChat();
-    if(source)source.textContent="서버 업무 "+tasks.length+"건 확인 · 최종 보고 "+histories.length+"건 복원 · 다른 기기에서도 동일한 서버 기록을 조회합니다.";
+    const activeCount=tasks.filter(task=>["RECEIVED","PROCESSING","PAUSED","WAITING_FOR_API_QUOTA"].includes(String(task.status||"").toUpperCase())).length;
+    const failedCount=tasks.filter(task=>String(task.status||"").toUpperCase()==="PROCESSING_FAILED").length;
+    if(source)source.textContent="서버 업무 "+tasks.length+"건 확인 · 진행/대기 "+activeCount+"건 · 실패 "+failedCount+"건 · 최종 보고 "+histories.length+"건 복원 · 다른 기기에서도 동일한 서버 기록을 조회합니다.";
   }catch(error){
     if(source)source.textContent="서버 보고를 불러오지 못했습니다: "+String(error&&error.message||error)+" · 브라우저에 저장된 기존 보고는 유지됩니다.";
   }finally{
