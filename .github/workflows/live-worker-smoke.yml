@@ -1,0 +1,36 @@
+name: SW AI OFFICE live Worker smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/live-worker-smoke.yml"
+  workflow_dispatch:
+
+jobs:
+  live-worker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify production Worker read-only route and auth boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://ai-office-api.creditor5120.workers.dev/"
+          CODE=$(curl --silent --show-error --max-time 20 \
+            --output response.json --write-out "%{http_code}" \
+            --request POST "$URL" \
+            --header "Content-Type: application/json" \
+            --data '{"action":"get_recent_tasks","limit":1}')
+          echo "HTTP_STATUS=$CODE"
+          cat response.json
+          echo
+          if [ "$CODE" = "401" ] || [ "$CODE" = "403" ]; then
+            echo "PASS: production Worker is responding and protecting the read-only route."
+          elif [ "$CODE" = "400" ]; then
+            echo "FAIL: production Worker returned 400 for a valid read-only action; likely stale handler or request parsing mismatch."
+            exit 1
+          else
+            echo "FAIL: unexpected production Worker response ($CODE)."
+            exit 1
+          fi
