@@ -53,3 +53,14 @@ test('v11 does not overwrite a persisted task when another directive is submitte
   assert.match(sendGuard, /srvCfg\.on&&srvPendingGet\(\)&&text\.trim\(\)!=="이어서"/);
   assert.match(sendGuard, /기존 업무가 끝난 뒤 새 업무를 접수하겠습니다/);
 });
+
+test('v11 automatically verifies representative authentication and resumes pending work after saving server settings', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  const start = html.indexOf('$("#aiSave").onclick=()=>{');
+  const end = html.indexOf('/* ---------- add employee ---------- */', start);
+  assert.ok(start >= 0 && end > start, 'AI settings save handler must exist');
+  const saveHandler = html.slice(start, end);
+  assert.match(saveHandler, /if\(srvCfg\.on&&srvCfg\.url&&srvCfg\.token&&srvCfg\.rep\)/);
+  assert.match(saveHandler, /if\(srvPendingGet\(\)\)srvScheduleResume\(srvPendingGet\(\),false\)/);
+  assert.match(saveHandler, /setTimeout\(\(\)=>srvRestoreCeoReportInbox\(\),500\)/);
+});
