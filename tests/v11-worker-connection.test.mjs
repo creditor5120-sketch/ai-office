@@ -18,3 +18,18 @@ test('v11 distinguishes general and representative token authentication failures
   assert.match(html, /접근 토큰이 Worker Secret과 일치하지 않습니다/);
   assert.match(html, /대표 전용 토큰이 Worker Secret과 일치하지 않습니다/);
 });
+
+test('v11 resumes checkpointed Worker responses returned with HTTP 200', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  const start = html.indexOf('async function srvRun(job)');
+  const end = html.indexOf('function srvShowResult(d)', start);
+  assert.ok(start >= 0 && end > start, 'srvRun must exist');
+  const runner = html.slice(start, end);
+  assert.match(runner, /r\.status===200&&d\.resumeRequired===true/);
+  assert.match(runner, /d\.status==="WAITING_FOR_API_QUOTA"/);
+  assert.ok(
+    runner.indexOf('const retry=') < runner.indexOf('if(r.status===200&&d.status)'),
+    'resumable status responses must be handled before terminal status responses'
+  );
+  assert.match(runner, /서버 체크포인트 저장 확인/);
+});
