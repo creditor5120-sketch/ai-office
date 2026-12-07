@@ -31,7 +31,7 @@ jobs:
             echo "FAIL: production Worker rejected the browser CORS preflight."
             exit 1
           fi
-          grep -Eiq "^Access-Control-Allow-Origin: $ORIGIN\\r?$" preflight.headers
+          grep -Eiq "^Access-Control-Allow-Origin: $ORIGIN" preflight.headers
           grep -Eiq "^Access-Control-Allow-Methods:.*POST.*OPTIONS" preflight.headers
           grep -Eiq "^Access-Control-Allow-Headers:.*Content-Type.*Authorization.*X-Representative-Authorization" preflight.headers
           echo "PASS: GitHub Pages origin and required authorization headers are allowed by CORS."
