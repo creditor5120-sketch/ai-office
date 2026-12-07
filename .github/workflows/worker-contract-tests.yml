@@ -8,6 +8,7 @@ on:
       - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
       - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
       - "tests/v11-worker-connection.test.mjs"
+      - "tests/v11-ceo-report-inbox.test.mjs"
       - "tests/worker-auth-audit.test.mjs"
       - "tests/worker-d1-sqlite-integration.test.mjs"
       - ".github/workflows/worker-contract-tests.yml"
@@ -37,4 +38,4 @@ jobs:
       - name: Install SQLite test dependency
         run: npm install --no-save --no-package-lock sql.js@1.13.0
       - name: Validate v11 and Worker contracts
-        run: node --test tests/v11-worker-connection.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs
+        run: node --test tests/v11-worker-connection.test.mjs tests/v11-ceo-report-inbox.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs
