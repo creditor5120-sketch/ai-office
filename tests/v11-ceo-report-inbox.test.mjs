@@ -50,3 +50,9 @@ test('v11 preview inline scripts remain syntactically valid', () => {
   const inlineScripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
   inlineScripts.forEach(script => new Script(script));
 });
+
+test('CEO inbox status reports active, waiting, and failed server tasks', () => {
+  assert.match(html, /const activeCount=tasks\.filter\(task=>\["RECEIVED","PROCESSING","PAUSED","WAITING_FOR_API_QUOTA"\]/);
+  assert.match(html, /const failedCount=tasks\.filter\(task=>String\(task\.status\|\|""\)\.toUpperCase\(\)==="PROCESSING_FAILED"\)/);
+  assert.match(html, /진행\/대기 "\+activeCount\+"건 · 실패 "\+failedCount\+"건/);
+});
