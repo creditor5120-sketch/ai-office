@@ -10,6 +10,7 @@ on:
       - 'office-v11-preview.html'
       - 'tests/market-news-ticker.test.mjs'
       - 'tests/v11-ceo-report-inbox.test.mjs'
+      - 'tests/v11-worker-connection.test.mjs'
       - 'tests/office3d-entrypoint.test.mjs'
       - 'tests/office3d-smoke.mjs'
       - '.github/workflows/office3d-smoke.yml'
