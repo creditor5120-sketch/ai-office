@@ -545,6 +545,13 @@ test('requires an unexpired lease to commit successful completion or failure sta
 
 
 
+test('completed AI work uses the canonical external-execution status without claiming external action', () => {
+  assert.match(source, /executionStatus: overallStatus === "완료"[\s\S]*?\? "ai_work_completed_external_not_performed"/);
+  assert.match(source, /externalExecution: "not_performed"/);
+  assert.match(source, /"ai_work_partially_completed_external_not_performed"/);
+  assert.match(source, /"ai_work_incomplete_external_not_performed"/);
+});
+
 test('workflow execution preserves the agreed analyze-assign-execute-review-revise-recheck-report sequence', () => {
   const stages = [
     '본부장 업무 분석 및 배정',
