@@ -2751,7 +2751,7 @@ const successPayload = {
     approvalReason: plan.approvalReason || "",
     externalExecution: "not_performed",
     executionStatus: overallStatus === "완료"
-      ? "ai_review_approved_external_not_performed"
+      ? "ai_work_completed_external_not_performed"
       : overallStatus === "부분 완료"
         ? "ai_work_partially_completed_external_not_performed"
         : "ai_work_incomplete_external_not_performed",
