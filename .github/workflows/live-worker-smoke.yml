@@ -16,6 +16,9 @@ jobs:
   live-worker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      ACCESS_TOKEN: ${{ secrets.OFFICE_ACCESS_TOKEN }}
+      REPRESENTATIVE_TOKEN: ${{ secrets.REPRESENTATIVE_ACCESS_TOKEN }}
     steps:
       - name: Verify production Worker read-only route and auth boundary
         shell: bash
@@ -61,10 +64,7 @@ jobs:
           fi
 
       - name: Verify authenticated read-only D1 route when repository secrets are available
-        if: ${{ secrets.OFFICE_ACCESS_TOKEN != '' && secrets.REPRESENTATIVE_ACCESS_TOKEN != '' }}
-        env:
-          ACCESS_TOKEN: ${{ secrets.OFFICE_ACCESS_TOKEN }}
-          REPRESENTATIVE_TOKEN: ${{ secrets.REPRESENTATIVE_ACCESS_TOKEN }}
+        if: ${{ env.ACCESS_TOKEN != '' && env.REPRESENTATIVE_TOKEN != '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -96,5 +96,5 @@ jobs:
           PY
 
       - name: Explain authenticated live check availability
-        if: ${{ secrets.OFFICE_ACCESS_TOKEN == '' || secrets.REPRESENTATIVE_ACCESS_TOKEN == '' }}
+        if: ${{ env.ACCESS_TOKEN == '' || env.REPRESENTATIVE_TOKEN == '' }}
         run: echo "SKIP: add OFFICE_ACCESS_TOKEN and REPRESENTATIVE_ACCESS_TOKEN as GitHub Actions secrets to enable authenticated production D1 verification."
