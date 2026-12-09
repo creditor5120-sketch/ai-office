@@ -16,6 +16,9 @@ jobs:
   live-worker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      ACCESS_TOKEN: ${{ secrets.OFFICE_ACCESS_TOKEN }}
+      REPRESENTATIVE_TOKEN: ${{ secrets.REPRESENTATIVE_ACCESS_TOKEN }}
     steps:
       - name: Verify production Worker read-only route and auth boundary
         shell: bash
@@ -59,3 +62,39 @@ jobs:
             echo "FAIL: unexpected production Worker response ($CODE)."
             exit 1
           fi
+ 
+      - name: Verify authenticated read-only D1 route when repository secrets are available
+        if: ${{ env.ACCESS_TOKEN != '' && env.REPRESENTATIVE_TOKEN != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://ai-office-api.creditor5120.workers.dev/"
+          ORIGIN="https://creditor5120-sketch.github.io"
+          CODE=$(curl --silent --show-error --max-time 25 \
+            --output authenticated-response.json --write-out "%{http_code}" \
+            --request POST "$URL" \
+            --header "Origin: $ORIGIN" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $ACCESS_TOKEN" \
+            --header "X-Representative-Authorization: Bearer $REPRESENTATIVE_TOKEN" \
+            --data '{"action":"get_recent_tasks","limit":1}')
+          echo "AUTHENTICATED_READ_STATUS=$CODE"
+          if [ "$CODE" != "200" ]; then
+            echo "FAIL: authenticated read-only route did not return HTTP 200."
+            cat authenticated-response.json
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          with open("authenticated-response.json", encoding="utf-8") as f:
+              data = json.load(f)
+          if not isinstance(data.get("tasks"), list):
+              raise SystemExit("FAIL: response.tasks is not an array.")
+          if not isinstance(data.get("count"), int):
+              raise SystemExit("FAIL: response.count is not an integer.")
+          print("PASS: production Worker authenticated both tokens and queried D1.")
+          PY
+
+      - name: Explain authenticated live check availability
+        if: ${{ env.ACCESS_TOKEN == '' || env.REPRESENTATIVE_TOKEN == '' }}
+        run: echo "SKIP: add OFFICE_ACCESS_TOKEN and REPRESENTATIVE_ACCESS_TOKEN as GitHub Actions secrets to enable authenticated production D1 verification."
