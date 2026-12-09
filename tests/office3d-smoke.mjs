@@ -216,12 +216,27 @@ try {
   });
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#pendingTaskRecovery').waitFor({ state: 'visible', timeout: 5000 });
-  const previousResumeErrorCount = await page.locator('#chatHistory .chatBubble').filter({ hasText: '처리 오류: smoke route capture' }).count();
   const previousRoutedPayloadCount = routedPayloads.length;
+  const resumeRequest = page.waitForRequest(request => {
+    if (request.url() !== 'https://ai-office-api.creditor5120.workers.dev/' || request.method() !== 'POST') return false;
+    try {
+      const body = JSON.parse(request.postData() || '{}');
+      return body.taskId === interruptedFixture.taskId && body.idempotencyKey === interruptedFixture.taskId;
+    } catch { return false; }
+  }, { timeout: 10000 });
   await page.locator('#resumePendingTask').click();
-  await page.waitForFunction(previousCount => [...document.querySelectorAll('#chatHistory .chatBubble')].filter(el => el.textContent.includes('처리 오류: smoke route capture')).length > previousCount, previousResumeErrorCount, { timeout: 10000 });
+  await resumeRequest.catch(async error => {
+    const diagnostic = await page.evaluate(() => ({
+      recoveryVisible: getComputedStyle(document.querySelector('#pendingTaskRecovery')).display,
+      recoveryText: document.querySelector('#pendingTaskRecoveryText')?.textContent,
+      tokenPresent: !!document.querySelector('#officeChatToken')?.value,
+      chat: [...document.querySelectorAll('#chatHistory .chatBubble')].map(node => node.textContent).slice(-6),
+      pending: localStorage.getItem('swAIOfficePendingTask')
+    }));
+    throw new Error('중단 업무 이어하기 요청이 서버로 전송되지 않았습니다: ' + JSON.stringify({ diagnostic, routedPayloadCount: routedPayloads.length, previousRoutedPayloadCount, cause: error.message }));
+  });
   if (routedPayloads.length <= previousRoutedPayloadCount) {
-    throw new Error('중단 업무 이어하기 요청이 서버로 전송되지 않았습니다.');
+    throw new Error('중단 업무 이어하기 요청이 Worker 모의 서버에 도달하지 않았습니다.');
   }
   const resumedPayload = routedPayloads[routedPayloads.length - 1];
   if (!resumedPayload || resumedPayload.taskId !== interruptedFixture.taskId || resumedPayload.idempotencyKey !== interruptedFixture.taskId || resumedPayload.employeeId !== 'COO') {
