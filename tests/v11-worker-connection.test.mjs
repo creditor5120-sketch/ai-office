@@ -76,3 +76,27 @@ test('v11 automatically verifies representative authentication and resumes pendi
   assert.match(saveHandler, /if\(srvPendingGet\(\)\)srvScheduleResume\(srvPendingGet\(\),false\)/);
   assert.match(saveHandler, /setTimeout\(\(\)=>srvRestoreCeoReportInbox\(\),500\)/);
 });
+
+
+test('v11 persists a complete task payload that matches the Worker execution contract', async () => {
+  const html = await readFile(new URL('../office-v11-preview.html', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js', import.meta.url), 'utf8');
+  const start = html.indexOf('async function runDirectiveServer(text,f,auto){');
+  const end = html.indexOf('/* ---------- AI Config Modal ---------- */', start);
+  assert.ok(start >= 0 && end > start, 'server task intake function must exist');
+  const intake = html.slice(start, end);
+
+  assert.match(intake, /const full=\(text\+\(f\?["']\\n\\n\[첨부 파일:/);
+  assert.match(intake, /job=\{taskId:taskId,payload:\{task:full,employees:srvEmployees\(\),taskId:taskId,idempotencyKey:taskId\}\}/);
+  assert.match(intake, /localStorage\.setItem\(SRV_PENDING,JSON\.stringify\(job\)\)/);
+
+  const employeeBuilder = html.slice(html.indexOf('function srvEmployees(){'), html.indexOf('async function srvPost', html.indexOf('function srvEmployees(){')));
+  assert.match(employeeBuilder, /id:coo\?"COO":e\.id/);
+  assert.match(employeeBuilder, /if\(e\.id==="ceo1"\)return/);
+
+  assert.match(worker, /if \(typeof body\.task !== "string"\)/);
+  assert.match(worker, /task = body\.task\.trim\(\)/);
+  assert.match(worker, /if \(!task\) return json\(\{ error: "업무 지시 내용이 비어 있습니다\." \}, 400\)/);
+  assert.match(worker, /body\.idempotencyKey != null && typeof body\.idempotencyKey !== "string"/);
+  assert.match(worker, /idempotencyKey = String\(body\.idempotencyKey \|\| taskId\)\.trim\(\)/);
+});
