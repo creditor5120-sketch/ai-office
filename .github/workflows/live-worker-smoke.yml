@@ -64,10 +64,13 @@ jobs:
           fi
  
       - name: Verify authenticated read-only D1 route when repository secrets are available
-        if: ${{ env.ACCESS_TOKEN != '' && env.REPRESENTATIVE_TOKEN != '' }}
         shell: bash
         run: |
           set -euo pipefail
+          if [ -z "$ACCESS_TOKEN" ] || [ -z "$REPRESENTATIVE_TOKEN" ]; then
+            echo "SKIP: add OFFICE_ACCESS_TOKEN and REPRESENTATIVE_ACCESS_TOKEN as GitHub Actions secrets to enable authenticated production D1 verification."
+            exit 0
+          fi
           URL="https://ai-office-api.creditor5120.workers.dev/"
           ORIGIN="https://creditor5120-sketch.github.io"
           CODE=$(curl --silent --show-error --max-time 25 \
@@ -94,7 +97,3 @@ jobs:
               raise SystemExit("FAIL: response.count is not an integer.")
           print("PASS: production Worker authenticated both tokens and queried D1.")
           PY
-
-      - name: Explain authenticated live check availability
-        if: ${{ env.ACCESS_TOKEN == '' || env.REPRESENTATIVE_TOKEN == '' }}
-        run: echo "SKIP: add OFFICE_ACCESS_TOKEN and REPRESENTATIVE_ACCESS_TOKEN as GitHub Actions secrets to enable authenticated production D1 verification."
