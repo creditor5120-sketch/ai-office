@@ -221,7 +221,7 @@ try {
     if (request.url() !== 'https://ai-office-api.creditor5120.workers.dev/' || request.method() !== 'POST') return false;
     try {
       const body = JSON.parse(request.postData() || '{}');
-      return body.taskId === interruptedFixture.taskId && body.idempotencyKey === interruptedFixture.taskId;
+      return !body.action && !!body.employeeId && typeof body.task === 'string' && body.taskId === interruptedFixture.taskId && body.idempotencyKey === interruptedFixture.taskId;
     } catch { return false; }
   }, { timeout: 10000 });
   await page.locator('#resumePendingTask').click();
