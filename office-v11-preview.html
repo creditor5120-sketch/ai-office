@@ -2460,10 +2460,19 @@ async function runDirectiveServer(text,f,auto){
     wfLog("저장된 업무를 이어서 처리합니다. 업무번호 "+job.taskId);
   }else{
     const full=(text+(f?"\n\n[첨부 파일: "+f.name+"]\n"+f.text:"")).trim();
+    if(!full){
+      wfLog("업무 지시 내용이 비어 있습니다. 업무 내용을 입력한 뒤 다시 전송해 주세요.");
+      drawChat();return;
+    }
+    const employees=srvEmployees();
+    if(!employees.some(employee=>employee&&String(employee.id)==="COO")){
+      wfLog("직원 명단에 알렉스 본부장(COO)이 없습니다. 업무를 접수하지 않았습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.");
+      drawChat();return;
+    }
     h.push({role:"user",content:full,show:(f?"📎 "+f.name+"\n":"")+text,t:T()});
     inp.value="";st.file=null;$("#hint").textContent="";
     const taskId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("t"+Date.now()+Math.random().toString(16).slice(2));
-    job={taskId:taskId,payload:{task:full,employees:srvEmployees(),taskId:taskId,idempotencyKey:taskId}};
+    job={taskId:taskId,payload:{task:full,employees:employees,taskId:taskId,idempotencyKey:taskId}};
     try{localStorage.setItem(SRV_PENDING,JSON.stringify(job));}catch(e){}
     wfLog("서버(Worker)에 업무를 접수했습니다. 업무번호 "+taskId+"\n본부장 분석 → 담당 배정 → 전문 직원 작성 → 팀장 검수 → 수정 → 보고 순서로 진행하며, 몇 분 걸릴 수 있습니다.");
   }
