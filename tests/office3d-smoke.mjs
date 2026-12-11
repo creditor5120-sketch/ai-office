@@ -235,6 +235,12 @@ try {
     }));
     throw new Error('중단 업무 이어하기 요청이 서버로 전송되지 않았습니다: ' + JSON.stringify({ diagnostic, routedPayloadCount: routedPayloads.length, previousRoutedPayloadCount, cause: error.message }));
   });
+  // page.waitForRequest observes the browser request before the route handler
+  // has necessarily parsed and recorded its body. Wait for the mock server capture.
+  const captureDeadline = Date.now() + 3000;
+  while (routedPayloads.length <= previousRoutedPayloadCount && Date.now() < captureDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
   if (routedPayloads.length <= previousRoutedPayloadCount) {
     throw new Error('중단 업무 이어하기 요청이 Worker 모의 서버에 도달하지 않았습니다.');
   }
