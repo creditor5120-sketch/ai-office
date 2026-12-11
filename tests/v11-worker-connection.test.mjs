@@ -87,7 +87,8 @@ test('v11 persists a complete task payload that matches the Worker execution con
   const intake = html.slice(start, end);
 
   assert.match(intake, /const full=\(text\+\(f\?["']\\n\\n\[첨부 파일:/);
-  assert.match(intake, /job=\{taskId:taskId,payload:\{task:full,employees:srvEmployees\(\),taskId:taskId,idempotencyKey:taskId\}\}/);
+  assert.match(intake, /const employees=srvEmployees\(\)/);
+  assert.match(intake, /job=\{taskId:taskId,payload:\{task:full,employees:employees,taskId:taskId,idempotencyKey:taskId\}\}/);
   assert.match(intake, /localStorage\.setItem\(SRV_PENDING,JSON\.stringify\(job\)\)/);
 
   const employeeBuilder = html.slice(html.indexOf('function srvEmployees(){'), html.indexOf('async function srvPost', html.indexOf('function srvEmployees(){')));
