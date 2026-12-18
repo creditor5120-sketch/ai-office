@@ -11,6 +11,7 @@ on:
       - "tests/v11-ceo-report-inbox.test.mjs"
       - "tests/worker-auth-audit.test.mjs"
       - "tests/worker-d1-sqlite-integration.test.mjs"
+      - "tests/worker-miniflare-d1-integration.test.mjs"
       - ".github/workflows/worker-contract-tests.yml"
   pull_request:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - "tests/v11-worker-connection.test.mjs"
       - "tests/worker-auth-audit.test.mjs"
       - "tests/worker-d1-sqlite-integration.test.mjs"
+      - "tests/worker-miniflare-d1-integration.test.mjs"
       - ".github/workflows/worker-contract-tests.yml"
 
 permissions:
@@ -36,6 +38,6 @@ jobs:
         with:
           node-version: 20
       - name: Install SQLite test dependency
-        run: npm install --no-save --no-package-lock sql.js@1.13.0
+        run: npm install --no-save --no-package-lock sql.js@1.13.0 miniflare
       - name: Validate v11 and Worker contracts
-        run: node --test tests/v11-worker-connection.test.mjs tests/v11-ceo-report-inbox.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs
+        run: node --test tests/v11-worker-connection.test.mjs tests/v11-ceo-report-inbox.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs tests/worker-miniflare-d1-integration.test.mjs
