@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "office-v11-preview.html"
+      - "employees.js"
       - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
       - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
       - "tests/v11-worker-connection.test.mjs"
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "office-v11-preview.html"
+      - "employees.js"
       - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
       - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
       - "tests/v11-worker-connection.test.mjs"
