@@ -108,3 +108,25 @@ test('representative approval gate blocks incomplete or unreviewed work', async 
   assert.equal(unreviewed.allowed, false);
   assert.ok(unreviewed.blockers.some(b => b.includes('최종 검수가 누락된 결과물')));
 });
+
+test('3D office sends representative credentials for protected audit and decision reads', async () => {
+  const office = await readFile(new URL('../office3d.html', import.meta.url), 'utf8');
+  const auditStart = office.indexOf('function fetchTaskAuditHistory(');
+  const auditEnd = office.indexOf('function applyLiveAuditStates(', auditStart);
+  assert.ok(auditStart >= 0 && auditEnd > auditStart, 'audit history reader must exist');
+  const auditReader = office.slice(auditStart, auditEnd);
+  assert.match(auditReader, /function fetchTaskAuditHistory\(taskId,token,representativeToken\)/);
+  assert.match(auditReader, /X-Representative-Authorization/);
+  assert.match(auditReader, /대표 전용 인증값이 필요합니다/);
+
+  const refreshStart = office.indexOf('async function refreshTaskRecordFromServer(');
+  const refreshEnd = office.indexOf('function renderTaskHistory(', refreshStart);
+  assert.ok(refreshStart >= 0 && refreshEnd > refreshStart, 'server history refresh must exist');
+  const refresh = office.slice(refreshStart, refreshEnd);
+  assert.match(refresh, /const representativeToken=document\.getElementById\('representativeAccessToken'\)/);
+  assert.match(refresh, /fetchTaskAuditHistory\(taskId,apiToken,representativeToken\)/);
+  assert.match(refresh, /action:'get_representative_decision',taskId/);
+  assert.match(refresh, /'X-Representative-Authorization':'Bearer '\+representativeToken/);
+
+  assert.match(office, /fetchTaskAuditHistory\(taskId,token,document\.getElementById\('representativeAccessToken'\)/);
+});
