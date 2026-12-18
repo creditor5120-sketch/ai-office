@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "office-v11-preview.html"
+      - "office3d.html"
+      - "tests/office3d-entrypoint.test.mjs"
       - "employees.js"
       - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
       - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
@@ -18,6 +20,8 @@ on:
     branches: [main]
     paths:
       - "office-v11-preview.html"
+      - "office3d.html"
+      - "tests/office3d-entrypoint.test.mjs"
       - "employees.js"
       - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
       - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
@@ -42,4 +46,4 @@ jobs:
       - name: Install SQLite test dependency
         run: npm install --no-save --no-package-lock sql.js@1.13.0 miniflare
       - name: Validate v11 and Worker contracts
-        run: node --test tests/v11-worker-connection.test.mjs tests/v11-ceo-report-inbox.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs tests/worker-miniflare-d1-integration.test.mjs
+        run: node --test tests/v11-worker-connection.test.mjs tests/v11-ceo-report-inbox.test.mjs tests/worker-auth-audit.test.mjs tests/worker-d1-sqlite-integration.test.mjs tests/worker-miniflare-d1-integration.test.mjs tests/office3d-entrypoint.test.mjs
