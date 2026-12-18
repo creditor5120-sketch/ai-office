@@ -272,6 +272,7 @@ try {
   await page.evaluate(record => {
     localStorage.setItem('swAIOffice3DTaskHistory', JSON.stringify([record]));
   }, restoreFixture);
+  const protectedReadHeaders = [];
   await page.route('https://ai-office-api.creditor5120.workers.dev/', async route => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: {
@@ -284,6 +285,7 @@ try {
     }
     const body = route.request().postDataJSON();
     if (body.action === 'get_task_history') {
+      protectedReadHeaders.push({ action: body.action, representative: route.request().headers()['x-representative-authorization'] || '' });
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
         task: { taskId: body.taskId, status: 'COMPLETED', currentStage: '서버 최종 검수', createdAt: '2026-11-19T09:00:00Z', completedAt: '2026-11-19T09:05:00Z' },
         eventCount: 2, truncated: false,
@@ -293,6 +295,7 @@ try {
         ]
       }) });
     } else if (body.action === 'get_representative_decision') {
+      protectedReadHeaders.push({ action: body.action, representative: route.request().headers()['x-representative-authorization'] || '' });
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ taskId: body.taskId, decision: 'APPROVE', decisionLabel: '서버 대표 승인', reason: '서버 기록 복원', recordedAt: '2026-11-19T09:05:00Z' }) });
     } else {
       await route.continue();
@@ -305,6 +308,7 @@ try {
     return !panel || getComputedStyle(panel).display === 'none' || panel.textContent.includes('초기화 오류');
   }, { timeout: 45000 });
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
+  await page.locator('#representativeAccessToken').fill('smoke-test-representative-token');
   const managerCard = page.locator('#staffStrip .staffCard[data-emp="COO"]');
   await managerCard.waitFor({ state: 'visible', timeout: 10000 });
   await managerCard.click();
@@ -348,6 +352,9 @@ try {
   const refreshedChat = await page.locator('#detailMessages').innerText();
   if (!refreshedChat.includes('서버 원본 이력 확인')) throw new Error('Server audit history was not reloaded');
   if (!refreshedChat.includes('서버 대표 승인') && !refreshedChat.includes('대표 승인')) throw new Error('Server representative decision was not reloaded');
+  if (protectedReadHeaders.length < 2 || protectedReadHeaders.some(item => item.representative !== 'Bearer smoke-test-representative-token')) {
+    throw new Error('Protected audit and representative-decision reads must send the separate representative credential: ' + JSON.stringify(protectedReadHeaders));
+  }
 
   const detailCount = await page.locator('#detailEmployeeList .detailPerson').count();
   if (detailCount < 31) throw new Error(`Expected at least 31 employees in detail view, found ${detailCount}`);
