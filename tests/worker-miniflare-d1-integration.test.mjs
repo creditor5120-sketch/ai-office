@@ -296,7 +296,7 @@ test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead 
   assert.equal(finalResponse.body.workflow.leadDepartment, '경영관리팀');
   assert.equal(finalResponse.body.workflow.teamLeader, '데니스');
   assert.equal(finalResponse.body.workflow.externalExecution, 'not_performed');
-  assert.equal(finalResponse.body.workflow.executionStatus, 'ai_review_approved_external_not_performed');
+  assert.equal(finalResponse.body.workflow.executionStatus, 'ai_work_completed_external_not_performed');
 
   const representativeApproval = await callWorker({
     action: 'representative_decision',
