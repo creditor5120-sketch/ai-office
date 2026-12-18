@@ -308,6 +308,8 @@ try {
     return !panel || getComputedStyle(panel).display === 'none' || panel.textContent.includes('초기화 오류');
   }, { timeout: 45000 });
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
+  await page.locator('#detailToggle').click();
+  await page.locator('#detailView').waitFor({ state: 'visible' });
   await page.locator('#representativeAccessToken').fill('smoke-test-representative-token');
   const managerCard = page.locator('#staffStrip .staffCard[data-emp="COO"]');
   await managerCard.waitFor({ state: 'visible', timeout: 10000 });
@@ -317,8 +319,6 @@ try {
     throw new Error(`Selecting COO did not update the active employee. Expected 알렉스, found ${actual || '(empty)'}`);
   });
   await page.locator('#close').click();
-  await page.locator('#detailToggle').click();
-  await page.locator('#detailView').waitFor({ state: 'visible' });
   const restoredItem = page.locator('#taskHistoryList .historyItem').filter({ hasText: '복원 테스트 업무 지시' });
   await restoredItem.waitFor({ state: 'visible', timeout: 10000 });
   await restoredItem.click();
