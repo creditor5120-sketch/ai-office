@@ -1,6 +1,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Miniflare, createFetchMock } from 'miniflare';
+import employeeDirectory from '../employees.js';
 
 const ACCESS = 'miniflare-local-general-secret';
 const REPRESENTATIVE = 'miniflare-local-representative-secret';
@@ -13,8 +14,8 @@ before(async () => {
   fetchMock = createFetchMock();
   fetchMock.disableNetConnect();
   const planReply = JSON.stringify({
-    leadDepartment: '경영관리팀',
-    specialistIds: ['MA-02'],
+    leadDepartment: '법무',
+    specialistIds: ['LE-02'],
     collaboratingDepartments: [],
     reason: '검증용 단일 담당자 배정',
     priority: 'P3',
@@ -249,17 +250,30 @@ test('Miniflare Worker rejects representative approval for partial work', async 
 });
 
 
+test('the production employee directory has one team leader and at least one specialist in every department', () => {
+  const departments = [...new Set(employeeDirectory
+    .filter(employee => employee.position === '팀장')
+    .map(employee => employee.department))];
+  assert.equal(departments.length, 6);
+  for (const department of departments) {
+    const members = employeeDirectory.filter(employee => employee.department === department);
+    assert.equal(members.filter(employee => employee.position === '팀장').length, 1, department + ' must have exactly one team leader');
+    assert.ok(members.some(employee => employee.position === '전문 직원'), department + ' must have at least one specialist');
+  }
+  assert.equal(employeeDirectory.filter(employee => employee.id === 'COO').length, 1);
+  assert.equal(employeeDirectory.find(employee => employee.id === 'LE-01')?.position, '팀장');
+  assert.equal(employeeDirectory.find(employee => employee.id === 'LE-02')?.position, '전문 직원');
+});
+
 test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead workflow with local D1 checkpoints', async () => {
   const taskId = 'miniflare-full-workflow-task';
-  const employees = [
-    { id: 'COO', name: '알렉스', department: '본부장실', position: '본부장', instruction: '업무를 분석하고 배정한다.' },
-    { id: 'MA-01', name: '데니스', department: '경영관리팀', position: '경영관리팀장', instruction: '결과물을 검수한다.' },
-    { id: 'MA-02', name: '경영관리 담당자', department: '경영관리팀', position: '담당자', instruction: '업무 결과물을 작성한다.' }
-  ];
+  // UI와 동일한 정식 직원 명단을 사용한다. 별도 가짜 조직도를 만들지 않는다.
+  const displayNames = { COO: '알렉스', 'LE-01': '피터', 'LE-02': '앤' };
+  const employees = employeeDirectory.map(employee => ({ ...employee, name: displayNames[employee.id] || employee.name }));
   const payload = {
     taskId,
     idempotencyKey: taskId,
-    task: '회의실 예약 운영 절차 개선안 초안 작성',
+    task: '계약서 검토 업무의 검수 절차 개선안 초안 작성',
     employee: '단테',
     employeeId: 'CEO',
     employees
@@ -290,11 +304,12 @@ test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead 
   assert.equal(finalResponse.body.workflow.status, 'completed');
   assert.equal(finalResponse.body.workflow.reviewGate.finalReleaseAllowed, true);
   assert.equal(finalResponse.body.deliverables.length, 1);
-  assert.equal(finalResponse.body.deliverables[0].id, 'MA-02');
+  assert.equal(finalResponse.body.deliverables[0].id, 'LE-02');
+  assert.equal(finalResponse.body.deliverables[0].name, '앤');
   assert.equal(finalResponse.body.deliverables[0].status, 'completed');
   assert.equal(finalResponse.body.finalReviewResults[0].judgment, '승인');
-  assert.equal(finalResponse.body.workflow.leadDepartment, '경영관리팀');
-  assert.equal(finalResponse.body.workflow.teamLeader, '데니스');
+  assert.equal(finalResponse.body.workflow.leadDepartment, '법무');
+  assert.equal(finalResponse.body.workflow.teamLeader, '피터');
   assert.equal(finalResponse.body.workflow.externalExecution, 'not_performed');
   assert.equal(finalResponse.body.workflow.executionStatus, 'ai_work_completed_external_not_performed');
 
