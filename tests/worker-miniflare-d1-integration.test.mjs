@@ -48,7 +48,10 @@ before(async () => {
   mf = new Miniflare({
     modules: true,
     scriptPath: new URL('../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js', import.meta.url).pathname,
-    compatibilityDate: '2026-12-04',
+    // The bundled Miniflare workerd currently supports compatibility dates only through 2026-05-03.
+    // Keep the production Worker source unchanged; this test date controls the local simulator only.
+    // Raise this date when the Miniflare runtime supports the production compatibility date (2026-12-04).
+    compatibilityDate: '2026-05-03',
     d1Databases: { DB: 'sw-ai-office-miniflare-test' },
     bindings: {
       OFFICE_ACCESS_TOKEN: ACCESS,
