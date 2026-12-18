@@ -22,7 +22,9 @@ const readOnly = [
   "docs/TEAM_AI_ID_OFFICE_PARITY_AUDIT.md",
   "docs/SW_AI_OFFICE_3D_업무엔진_연동현황.md",
   "tests/worker-auth-audit.test.mjs",
-  "tests/d1-read-only-preflight.test.mjs"
+  "tests/worker-miniflare-d1-integration.test.mjs",
+  "tests/d1-read-only-preflight.test.mjs",
+  "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
 ];
 const readPaths = [...writable, ...readOnly];
 
@@ -47,6 +49,7 @@ Source-of-truth hierarchy:
 - SW_AI_Office_Latest.html and office-v315-integrated.html are legacy/read-only context, not the active primary UI.
 - workflow-bridge-latest.js is a legacy adapter and read-only. Do not edit it.
 - Read automation/AI_AUTOPILOT_BACKLOG.md first and follow its priority order. Read TEAM.AI.ID parity and 3D workflow integration notes.
+- Read the Worker source and tests/worker-miniflare-d1-integration.test.mjs as read-only contract context before changing UI behavior. Never infer server response fields or workflow statuses without checking this contract.
 Organization rules: representative/CEO is 단테; legal team lead is 피터; director is 알렉스. Use Korean-only names and UI labels. Never revert these roles.
 Execution policy:
 - On every run, inspect the actual source and tests, identify the highest-priority incomplete item in the acceptance flow, and implement one concrete, testable improvement.
