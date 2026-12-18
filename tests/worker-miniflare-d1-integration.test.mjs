@@ -305,7 +305,8 @@ test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead 
   assert.equal(finalResponse.body.workflow.reviewGate.finalReleaseAllowed, true);
   assert.equal(finalResponse.body.deliverables.length, 1);
   assert.equal(finalResponse.body.deliverables[0].id, 'LE-02');
-  assert.equal(finalResponse.body.deliverables[0].name, '앤');
+  assert.equal(finalResponse.body.deliverables[0].title, '앤');
+  assert.equal(finalResponse.body.deliverables[0].teamLeader, '피터');
   assert.equal(finalResponse.body.deliverables[0].status, 'completed');
   assert.equal(finalResponse.body.finalReviewResults[0].judgment, '승인');
   assert.equal(finalResponse.body.workflow.leadDepartment, '법무');
