@@ -1081,7 +1081,10 @@ async function askAI(systemPrompt, userPrompt, jsonMode = false) {
 
       // 계약서 PDF는 법무 계약 담당자에게 고정 배정한다. 본 검토와 독립 검수는 그대로 수행한다.
       const isContractPdfReview = /\[계약서 PDF 원문:/.test(task);
-      const contractExternalActionRequested = /(?:체결|서명|날인|발송|전송|송부|제출|공시|투자\s*실행|보내(?:줘|주세요)?)/.test(task);
+      const contractTaskInstruction = String(task).split("[계약서 PDF 원문:")[0];
+      const contractExternalActionRequested =
+        /(?:체결|서명|날인|공시|투자\s*실행)(?:해|하|해줘|해주세요|진행|완료)|(?:발송|전송|송부|제출|전달|보내)(?:해|하|줘|주세요|세요|해줘|해주세요|진행|완료)/.test(contractTaskInstruction) ||
+        /(?:거래처|상대방|외부|고객).{0,20}(?:발송|전송|송부|제출|전달|보내)/.test(contractTaskInstruction);
       const planText = isContractPdfReview
         ? JSON.stringify({
             leadDepartment: "법무",
