@@ -380,7 +380,7 @@ try {
   await page.locator('#modal').waitFor({ state: 'hidden', timeout: 5000 });
   // 직원 전환 뒤 서버 원본 이력을 다시 조회하도록 업무 기록을 명시적으로 재선택한다.
   await refreshedHistoryItem.click();
-  await page.locator('#detailMessages').getByText('서버 원본 감사 이력').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#detailMessages').getByText('서버 원본 감사 이력').first().waitFor({ state: 'visible', timeout: 10000 });
   const refreshedChat = await page.locator('#detailMessages').innerText();
   if (!refreshedChat.includes('서버 원본 이력 확인')) throw new Error('Server audit history was not reloaded');
   if (!refreshedChat.includes('서버 대표 승인') && !refreshedChat.includes('대표 승인')) throw new Error('Server representative decision was not reloaded');
