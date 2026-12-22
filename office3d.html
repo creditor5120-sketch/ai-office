@@ -23,7 +23,7 @@ header{position:absolute;z-index:6;left:0;right:0;top:0;height:58px;display:flex
 #chatHistory{padding:14px;overflow:auto;flex:1;color:#443c31;font-size:13px;line-height:1.65}
 .chatBubble{background:#fffaf0;border:1px solid #e3d5b9;border-radius:4px 14px 14px 14px;padding:12px;margin-bottom:10px;white-space:pre-wrap}
 #taskComposer{border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px}
-#taskComposer label{font-size:12px;font-weight:700}#taskInput{width:100%;height:78px;resize:vertical;border:1px solid #c8b995;background:#fffdf7;padding:10px;font:inherit;color:#332d26}
+#taskComposer label{font-size:12px;font-weight:700}#taskInput{width:100%;height:78px;resize:vertical;border:1px solid #c8b995;background:#fffdf7;padding:10px;font:inherit;color:#332d26}#contractPdfInput{width:100%;font:inherit;font-size:12px}#contractPdfStatus{font-size:11px;color:#6e5a43;line-height:1.4}
 #sendTask{align-self:flex-end;background:var(--brown);color:#fff;border:0;padding:8px 15px;border-radius:3px;cursor:pointer}
 #staffStrip{position:absolute;left:0;right:0;bottom:0;height:96px;background:#f4ecd9;border-top:1px solid #d1c3a4;display:flex;gap:8px;padding:10px;overflow-x:auto}
 .staffCard{flex:0 0 180px;display:flex;align-items:center;gap:8px;background:#fff9eb;border:1px solid #c9b995;padding:7px;cursor:pointer;text-align:left;color:#28364a}
@@ -51,7 +51,7 @@ header{position:absolute;z-index:6;left:0;right:0;top:0;height:58px;display:flex
 <header><div class="brand">SW AI OFFICE<small>AI 가상 사무실</small></div><div class="tools"><a class="action" href="./office-map.html">2D 사무실 맵</a><button id="home">전체 보기</button><button id="view2d">2D 보기</button><button id="detailToggle" title="상세 업무 보기">↗ 업무 상세</button></div></header>
 <div id="appMain">
  <section id="officeStage"><div id="scene"></div><div id="officeStatus">● 전체 구성원 <b id="activeCount">-</b>명 (<b id="selectedCount">0</b>명 선택)</div><div id="officeTools"><button id="zoomOut">－ 축소</button><button id="zoomIn">＋ 확대</button><button id="resetView">전체 보기</button><span class="interactionHint">드래그: 회전 · 휠: 확대/축소</span></div></section>
- <aside id="chatPanel"><div id="chatHead"><div id="chatAvatar">👤</div><div><strong id="chatName">알렉스</strong><small id="chatRole">본부장 · 업무 지시를 기다리고 있습니다</small></div></div><div id="chatHistory"><div class="chatBubble" id="chatIntro">직원을 선택하면 담당 업무와 대화 내용을 확인할 수 있습니다. 이 화면에서 바로 업무를 지시할 수 있습니다.</div></div><div id="taskComposer"><label>업무 지시 · 답변은 이 창에 표시</label><input id="officeChatToken" type="password" autocomplete="off" placeholder="서버 접속 인증값 입력" style="width:100%;padding:9px;border:1px solid #c8b995;background:#fffdf7;font:inherit"><textarea id="taskInput" placeholder="선택한 직원에게 간단한 대화나 업무지시를 입력하세요."></textarea><button id="sendTask">입력 전송 →</button><div id="pendingTaskRecovery" style="display:none;margin-top:7px;padding:9px;border:1px solid #c9b995;background:#fff8e8;font-size:12px"><span id="pendingTaskRecoveryText">중단된 업무가 있습니다.</span><button type="button" id="resumePendingTask" style="margin-top:7px;padding:7px 10px;border:0;background:#8b603e;color:#fff;cursor:pointer">중단된 업무 이어하기</button></div></div></aside>
+ <aside id="chatPanel"><div id="chatHead"><div id="chatAvatar">👤</div><div><strong id="chatName">알렉스</strong><small id="chatRole">본부장 · 업무 지시를 기다리고 있습니다</small></div></div><div id="chatHistory"><div class="chatBubble" id="chatIntro">직원을 선택하면 담당 업무와 대화 내용을 확인할 수 있습니다. 이 화면에서 바로 업무를 지시할 수 있습니다.</div></div><div id="taskComposer"><label>업무 지시 · 답변은 이 창에 표시</label><input id="officeChatToken" type="password" autocomplete="off" placeholder="서버 접속 인증값 입력" style="width:100%;padding:9px;border:1px solid #c8b995;background:#fffdf7;font:inherit"><label for="contractPdfInput">계약서 PDF 첨부 (최대 15MB · 100페이지 · 텍스트 PDF)</label><input id="contractPdfInput" type="file" accept="application/pdf,.pdf"><small id="contractPdfStatus" role="status" aria-live="polite">PDF를 첨부하면 본문을 추출해 업무 지시에 함께 전달합니다. 스캔본은 OCR이 필요합니다.</small><textarea id="taskInput" placeholder="선택한 직원에게 간단한 대화나 업무지시를 입력하세요."></textarea><button id="sendTask">입력 전송 →</button><div id="pendingTaskRecovery" style="display:none;margin-top:7px;padding:9px;border:1px solid #c9b995;background:#fff8e8;font-size:12px"><span id="pendingTaskRecoveryText">중단된 업무가 있습니다.</span><button type="button" id="resumePendingTask" style="margin-top:7px;padding:7px 10px;border:0;background:#8b603e;color:#fff;cursor:pointer">중단된 업무 이어하기</button></div></div></aside>
 </div>
 <div id="staffStrip"></div>
 <section id="detailView"><aside id="detailEmployees"><h3>직원 목록</h3><div id="detailEmployeeList"></div></aside><section id="detailConversation"><div id="detailTop">알렉스 · 본부장</div><div id="detailMessages"><div class="chatBubble">직원을 선택하면 해당 직원의 상세 업무 화면이 표시됩니다. 업무 지시를 입력하면 기존 업무 처리 화면으로 연결됩니다.</div></div><section id="taskHistoryPanel"><h3>최근 업무 기록</h3><div id="taskHistoryList">저장된 업무 기록이 없습니다.</div><div class="decisionPanel" id="representativeDecisionPanel"><strong>대표 최종 결정</strong><small id="decisionTaskHint">업무 기록을 선택하면 승인 또는 반려를 기록할 수 있습니다.</small><input id="representativeAccessToken" type="password" autocomplete="off" placeholder="대표 승인 전용 인증값"><textarea id="representativeDecisionReason" placeholder="반려 사유 또는 승인 의견 (선택)"></textarea><div class="decisionActions"><button type="button" id="representativeApprove" class="primary" disabled>대표 승인</button><button type="button" id="representativeReject" disabled>대표 반려</button></div><small>일반 서버 인증값과 대표 승인 전용 토큰이 모두 필요합니다. D1에 최종 결정 이력만 기록합니다. 외부 시스템 실행은 하지 않습니다. 개인별 계정 로그인·신원 확인 기능과는 별개입니다.</small></div></section></section></section>
@@ -522,6 +522,13 @@ async function submitSelectedTask(value,resumeRecord=null){
   }
   if(!completed||!data?.reply)throw new Error('업무 처리 대기 시간이 초과되었거나 완료 응답을 받지 못했습니다. 업무 ID: '+taskId);
   updateChatBubble(pending,data.reply);
+  (Array.isArray(data.deliverables)?data.deliverables:[]).forEach((item,index)=>{
+   const heading=(index+1)+". "+(item.title||item.name||"전문 직원 결과물")+" · "+(item.department||"")+(item.status?" · "+item.status:"");
+   appendChat(heading,String(item.content||"결과물 본문이 반환되지 않았습니다."),pending.dataset.employeeId||p.id);
+  });
+  (Array.isArray(data.finalReviewResults)?data.finalReviewResults:[]).forEach(item=>{
+   appendChat("팀장 최종 검수 · "+(item.name||"담당 팀장")+" · "+(item.judgment||item.status||"판정 미기재"),String(item.review||item.details?.summary||"검수 의견 없음"),pending.dataset.employeeId||p.id);
+  });
   let audit=null;try{audit=await fetchTaskAuditHistory(taskId,token)}catch(auditError){updateChatBubble(pending,data.reply+'\n\n서버 상세 이력 조회는 실패했습니다: '+(auditError.message||String(auditError)))}
   applyFinalWorkStates(data,taskId,task,p.id);
   saveTaskHistory(task,taskId,data.reply,data.deliverables||[],data.workflow||{},data.finalReviewResults||[],audit,p);
@@ -549,7 +556,7 @@ function renderEmployeeChat(employeeId,introText='이 직원과의 대화가 여
 }
 function appendChat(who,message,employeeId=selected?.userData.person.id||'SYSTEM'){
  const id=crypto.randomUUID(),key=String(employeeId),chats=readEmployeeChats(),entries=Array.isArray(chats[key])?chats[key]:[];
- entries.push({id,who:String(who||''),message:String(message??'').slice(0,30000),createdAt:new Date().toISOString()});chats[key]=entries.slice(-40);
+ entries.push({id,who:String(who||''),message:String(message??'').slice(0,50000),createdAt:new Date().toISOString()});chats[key]=entries.slice(-40);
  try{localStorage.setItem('swAIOfficeChatHistory',JSON.stringify(chats))}catch(_){ }
  const el=document.createElement('div');el.className='chatBubble';el.dataset.messageId=id;el.dataset.employeeId=key;el.textContent=who+'\n'+message;
  if(selected&&String(selected.userData.person.id)===key){
@@ -622,7 +629,7 @@ function compactTaskHistoryRecord(record){
  const audit=record.audit||null;
  return {
   taskId:record.taskId||null,task:String(record.task||'').slice(0,12000),reply:String(record.reply||'').slice(0,50000),
-  deliverables:(Array.isArray(record.deliverables)?record.deliverables:[]).filter(item=>item&&typeof item==='object').slice(0,5).map(item=>({id:item.id||null,title:item.title||'',department:item.department||'',teamLeader:item.teamLeader||'',status:item.status||'',content:String(item.content||'').slice(0,10000),errors:Array.isArray(item.errors)?item.errors.slice(0,5):[]})),
+  deliverables:(Array.isArray(record.deliverables)?record.deliverables:[]).filter(item=>item&&typeof item==='object').slice(0,5).map(item=>({id:item.id||null,title:item.title||'',department:item.department||'',teamLeader:item.teamLeader||'',status:item.status||'',content:String(item.content||'').slice(0,50000),errors:Array.isArray(item.errors)?item.errors.slice(0,5):[]})),
   workflow:{currentStage:record.workflow?.currentStage||'',status:record.workflow?.status||'',resultStatus:record.workflow?.resultStatus||'',resultStatusReason:String(record.workflow?.resultStatusReason||'').slice(0,3000),reviewGate:{finalReleaseAllowed:record.workflow?.reviewGate?.finalReleaseAllowed===true}},
   finalReviewResults:(Array.isArray(record.finalReviewResults)?record.finalReviewResults:[]).filter(item=>item&&typeof item==='object').slice(0,5).map(item=>({id:item.id||null,name:item.name||'',status:item.status||'',judgment:item.judgment||'',review:String(item.review||'').slice(0,3000),details:item.details?.summary?{summary:String(item.details.summary).slice(0,1500)}:null})),
   audit:audit?{task:{taskId:audit.task?.taskId||record.taskId||null,status:audit.task?.status||'',currentStage:audit.task?.currentStage||'',createdAt:audit.task?.createdAt||null,completedAt:audit.task?.completedAt||null},events:(Array.isArray(audit.events)?audit.events:[]).slice(-100).map(event=>({eventType:event.eventType||'',stage:event.stage||'',actor:event.actor||'',detail:event.detail&&typeof event.detail==='object'?event.detail:null,createdAt:event.createdAt||null}))}:null,
@@ -729,10 +736,10 @@ function renderTaskHistory(){
     const restored=deliverables.map((item,index)=>{
      const parts=[(index+1)+'. '+(item.title||'제목 미기재')+' · '+(item.department||'팀 미기재')+' · '+(item.status||'상태 미기재')];
      if(item.teamLeader)parts.push('검수 담당: '+item.teamLeader);
-     if(item.content)parts.push(String(item.content).slice(0,8500));
+     if(item.content)parts.push(String(item.content).slice(0,50000));
      if(Array.isArray(item.errors)&&item.errors.length)parts.push('오류·보완 사항: '+item.errors.map(String).join(' / '));
      return parts.join('\n');
-    }).join('\n\n').slice(0,26000);
+    }).join('\n\n').slice(0,50000);
     appendChat('복원된 결과물',restored);
    }
    const reviews=Array.isArray(record.finalReviewResults)?record.finalReviewResults:[];
@@ -949,5 +956,6 @@ refreshStaffCards();
 document.getElementById('activeCount').textContent=String(staff.length);
 window.addEventListener('load', () => { const loading=document.getElementById('loading'); if(loading) { loading.style.display='none'; loading.textContent=''; } });
 </script>
+<script type="module" src="./contract-pdf-upload.js"></script>
 </body></html>
 <!-- Mainline 3D integration verification: keep representative Dante and legal lead Peter. -->
