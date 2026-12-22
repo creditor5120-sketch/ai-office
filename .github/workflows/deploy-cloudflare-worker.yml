@@ -58,15 +58,15 @@ jobs:
               bindings: [$bindings[] | select(.type != "secret_text")],
               keep_bindings: (if any($bindings[]?; .type == "secret_text") then ["secret_text"] else [] end)
             }
-            + (if ($r | has("compatibility_flags")) then {compatibility_flags: $r.compatibility_flags} else {} end)
-            + (if ($r | has("usage_model")) then {usage_model: $r.usage_model} else {} end)
-            + (if ($r | has("logpush")) then {logpush: $r.logpush} else {} end)
-            + (if ($r | has("observability")) then {observability: $r.observability} else {} end)
-            + (if ($r | has("placement")) then {placement: $r.placement} else {} end)
-            + (if ($r | has("limits")) then {limits: $r.limits} else {} end)
-            + (if ($r | has("tail_consumers")) then {tail_consumers: $r.tail_consumers} else {} end)
-            + (if ($r | has("tags")) then {tags: $r.tags} else {} end)
-            + (if ($r | has("assets")) then {keep_assets: true} else {} end)
+            + (if ($r.compatibility_flags != null) then {compatibility_flags: $r.compatibility_flags} else {} end)
+            + (if ($r.usage_model != null) then {usage_model: $r.usage_model} else {} end)
+            + (if ($r.logpush != null) then {logpush: $r.logpush} else {} end)
+            + (if ($r.observability != null) then {observability: $r.observability} else {} end)
+            + (if ($r.placement != null) then {placement: $r.placement} else {} end)
+            + (if ($r.limits != null) then {limits: $r.limits} else {} end)
+            + (if ($r.tail_consumers != null) then {tail_consumers: $r.tail_consumers} else {} end)
+            + (if ($r.tags != null) then {tags: $r.tags} else {} end)
+            + (if ($r.assets != null) then {keep_assets: true} else {} end)
             + {annotations: {"workers/message": "SW AI OFFICE contract PDF fast-lane deployment"}}
           ' current-settings.json > deploy-metadata.json
 
