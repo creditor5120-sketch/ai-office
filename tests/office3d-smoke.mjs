@@ -169,10 +169,9 @@ try {
   await page.locator('#taskInput').fill('첨부 계약서 PDF 검토');
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#sendTask').click();
-  await page.waitForTimeout(200);
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
-  await page.waitForFunction(() => document.querySelectorAll('#chatHistory .chatBubble').length >= 2, { timeout: 15000 });
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => document.querySelector('#chatHistory')?.innerText.includes('처리 오류: smoke route capture'), { timeout: 15000 });
+  await page.evaluate(() => localStorage.removeItem('swAIOfficePendingTask'));
   const lastPayload = routedPayloads[routedPayloads.length - 1];
   if (!String(lastPayload.task || '').includes('[계약서 PDF 원문: contract-smoke.pdf]') || !String(lastPayload.task || '').includes('CONTRACT PDF EXTRACTION TEST')) {
     throw new Error('PDF 본문이 실제 업무 요청 payload에 포함되지 않았습니다.');
@@ -203,7 +202,12 @@ try {
   await page.locator('#modal #close').click();
   await page.locator('#taskInput').fill('직원 직접 업무 라우팅 회귀 테스트');
   await page.locator('#sendTask').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => {
+    try {
+      const record = JSON.parse(localStorage.getItem('swAIOfficePendingTask') || 'null');
+      return record?.task === '직원 직접 업무 라우팅 회귀 테스트' && record?.status === 'INTERRUPTED';
+    } catch { return false; }
+  }, { timeout: 15000 });
   if (routedPayloads.length !== 2 || routedPayloads[1].employeeId !== 'LE-01' || routedPayloads[1].employee !== '피터') {
     throw new Error('직원 직접 지시 경로가 유지되지 않았습니다: ' + JSON.stringify(routedPayloads));
   }
