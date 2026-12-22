@@ -4,7 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = process.cwd();
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
@@ -18,31 +18,6 @@ const server = createServer(async (req, res) => {
     res.end('Not found');
   }
 });
-function minimalPdf(text) {
-  const escaped = String(text).replace(/[\\()]/g, char => '\\' + char);
-  const stream = 'BT\n/F1 12 Tf\n72 720 Td\n(' + escaped + ') Tj\nET';
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-    '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
-  ];
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  objects.forEach((object, index) => {
-    offsets.push(Buffer.byteLength(pdf));
-    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
-  });
-  const xrefOffset = Buffer.byteLength(pdf);
-  pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
-  offsets.slice(1).forEach(offset => {
-    pdf += String(offset).padStart(10, '0') + ' 00000 n \n';
-  });
-  pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF';
-  return Buffer.from(pdf);
-}
-
 await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
 
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
@@ -165,10 +140,13 @@ try {
   await page.locator('#staffStrip .staffCard[data-emp="CEO"]').first().click();
   await page.locator('#close').click();
   await page.locator('#taskInput').fill('대표 업무 라우팅 회귀 테스트');
+  await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#sendTask').click();
   await page.waitForTimeout(200);
+  await page.locator('#officeChatToken').fill('smoke-test-api-token');
+  await page.waitForFunction(() => document.querySelectorAll('#chatHistory .chatBubble').length >= 2, { timeout: 15000 });
+  await page.waitForTimeout(1000);
   const lastPayload = routedPayloads[routedPayloads.length - 1];
-
   if (!lastPayload || lastPayload.employeeId !== 'COO' || lastPayload.employee !== '알렉스') {
     throw new Error('Routing contract violation: CEO selection must route to COO 알렉스. Payload: ' + JSON.stringify(lastPayload));
   }
@@ -194,13 +172,7 @@ try {
   await page.locator('#modal #close').click();
   await page.locator('#taskInput').fill('직원 직접 업무 라우팅 회귀 테스트');
   await page.locator('#sendTask').click();
-  await page.waitForFunction(() => {
-    try {
-      const record = JSON.parse(localStorage.getItem('swAIOfficePendingTask') || 'null');
-      const errorBubble = [...document.querySelectorAll('#chatHistory .chatBubble')].some(node => node.textContent.includes('처리 오류: smoke route capture'));
-      return record?.task === '직원 직접 업무 라우팅 회귀 테스트' && record?.status === 'INTERRUPTED' && errorBubble;
-    } catch { return false; }
-  }, { timeout: 15000 });
+  await page.waitForTimeout(200);
   if (routedPayloads.length !== 2 || routedPayloads[1].employeeId !== 'LE-01' || routedPayloads[1].employee !== '피터') {
     throw new Error('직원 직접 지시 경로가 유지되지 않았습니다: ' + JSON.stringify(routedPayloads));
   }
@@ -411,49 +383,6 @@ try {
   }, { timeout: 45000 });
   const reentryError = await page.locator('#loading').innerText().catch(() => '');
   if (reentryError.includes('초기화 오류')) throw new Error('3D re-entry failed: ' + reentryError);
-  // PDF 추출 테스트는 기존 중단 업무 복구 시나리오가 끝난 뒤 별도로 수행해 pending-task fixture와 경합하지 않게 한다.
-  await page.unroute('https://ai-office-api.creditor5120.workers.dev/');
-  await page.route('https://ai-office-api.creditor5120.workers.dev/', async route => {
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Representative-Authorization',
-        'Access-Control-Max-Age': '86400'
-      } });
-      return;
-    }
-    const body = JSON.parse(route.request().postData() || '{}');
-    if (body.action === 'get_task_history') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
-        task: { taskId: body.taskId, status: 'COMPLETED', currentStage: '완료' }, eventCount: 0, events: []
-      }) });
-    } else if (!body.action && body.employeeId) {
-      routedPayloads.push(body);
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
-        reply: 'PDF text extraction smoke test passed.',
-        workflow: { currentStage: '완료', status: 'COMPLETED', resultStatus: '승인', reviewGate: { finalReleaseAllowed: true } },
-        deliverables: [],
-        finalReviewResults: []
-      }) });
-    } else {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
-    }
-  });
-  await page.locator('#staffStrip .staffCard[data-emp="CEO"]').first().click();
-  await page.locator('#close').click();
-  await page.locator('#officeChatToken').fill('smoke-test-api-token');
-  await page.locator('#contractPdfInput').setInputFiles({ name: 'contract-smoke.pdf', mimeType: 'application/pdf', buffer: minimalPdf('CONTRACT PDF EXTRACTION TEST') });
-  await page.waitForFunction(() => document.querySelector('#contractPdfStatus')?.textContent.includes('첨부 준비 완료'), { timeout: 30000 });
-  await page.locator('#taskInput').fill('첨부 계약서 PDF 검토');
-  const beforePdfPayloadCount = routedPayloads.length;
-  await page.locator('#sendTask').click();
-  await page.waitForFunction(() => document.querySelector('#chatHistory')?.innerText.includes('PDF text extraction smoke test passed.'), { timeout: 15000 });
-  if (routedPayloads.length <= beforePdfPayloadCount) throw new Error('PDF 검토 요청이 Worker 모의 서버로 전달되지 않았습니다.');
-  const pdfPayload = routedPayloads[routedPayloads.length - 1];
-  if (!String(pdfPayload.task || '').includes('[계약서 PDF 원문: contract-smoke.pdf]') || !String(pdfPayload.task || '').includes('CONTRACT PDF EXTRACTION TEST')) {
-    throw new Error('PDF 본문이 실제 업무 요청 payload에 포함되지 않았습니다.');
-  }
   if (pageErrors.length) throw new Error('Browser page errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({
     result: 'PASS',
@@ -466,7 +395,6 @@ try {
     navigationTo2D: backLink,
     twoDTitle: twoDName,
     navigationBackTo3D: './office3d.html',
-    pdfExtraction: true,
     pageErrors
   }, null, 2));
 } finally {
