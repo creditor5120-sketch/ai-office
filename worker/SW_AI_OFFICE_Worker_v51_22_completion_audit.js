@@ -1079,7 +1079,19 @@ async function askAI(systemPrompt, userPrompt, jsonMode = false) {
 
       await setCurrentStage("본부장 업무 분석 및 배정", { responsibleRole: "본부장 알렉스", activity: "업무 분석 및 담당 팀 배정" });
 
-      const planText = await askAI(
+      // 계약서 PDF는 법무 계약 담당자에게 고정 배정한다. 본 검토와 독립 검수는 그대로 수행한다.
+      const isContractPdfReview = /\[계약서 PDF 원문:/.test(task);
+      const planText = isContractPdfReview
+        ? JSON.stringify({
+            leadDepartment: "법무",
+            specialistIds: ["LE-02"],
+            collaboratingDepartments: [],
+            reason: "첨부된 계약서 PDF의 실질적 법률·상업상 위험 검토는 법무 계약 담당 전문 직원의 업무입니다.",
+            priority: "P2",
+            approvalRequired: false,
+            approvalReason: "계약서 검토 의견 작성은 내부 검토이며, 계약 체결·발송 등 외부 실행은 별도 승인 대상입니다."
+          })
+        : await askAI(
 
         String(coo.instruction || "") + `
 
@@ -1256,7 +1268,9 @@ ${directoryText}
 
       await setCurrentStage("본부장 실행계획 수립", { responsibleRole: "본부장 알렉스", activity: "실행 순서와 검수 기준 수립" });
 
-      const cooPlan = await askAI(
+      const cooPlan = isContractPdfReview
+        ? "계약서 PDF 신속 검토 계획: (1) 법무 계약 담당자가 계약 당사자와 역할을 확인하고, (2) 실질적인 법률·상업상 위험만 중요도 순으로 검토하며, (3) 수정이 필요한 조항에 한해 위험과 최소 수정 문구를 작성하고, (4) 피터 법무팀장이 핵심 오류·누락·수정 필요성을 독립 검수한다. 경미한 표현 개선과 중복 조항 제안은 제외한다. 공식 법령 원문을 실제 조회하지 않은 사항은 검증 완료로 표시하지 않는다."
+        : await askAI(
 
         String(coo.instruction || "") + `
 
@@ -1679,8 +1693,9 @@ for (const specialist of specialistResults) {
     let firstReviewIssues = extractFirstReviewIssuesFallback(firstReview.review);
     let firstReviewIssueExtractionFailed = false;
 
-    try {
-      const issueExtractionText = await askAI(
+    if (!(isContractPdfReview && firstReviewIssues.length === 0 && firstJudgment === "승인")) {
+      try {
+        const issueExtractionText = await askAI(
         `너는 검수 기록 구조화 담당자다. 검수 의견의 모든 오류, 누락, 수정 요구, 추가 확인 요구를 빠짐없이 항목별로 추출한다. 작성자의 결론이나 승인 문구는 지적사항으로 추출하지 않는다. 같은 내용의 반복만 합친다. 반드시 JSON 객체만 출력한다.
 { "issues": [ { "issue": "원문에 근거한 구체적 지적사항", "category": "수정 또는 외부확인 또는 품질", "requiresExternalVerification": true } ] }`,
         `아래 팀장 1차 검수 원문에서 실제 지적사항을 모두 추출하라. 특히 '발견된 오류 및 누락', '수정이 필요한 사항', '추가 확인이 필요한 사항'에 있는 항목을 빠뜨리지 말라.
@@ -1697,9 +1712,10 @@ ${firstReview.review}`,
       } else if (firstReviewIssues.length === 0 && firstJudgment !== "승인") {
         firstReviewIssueExtractionFailed = true;
       }
-    } catch (extractError) {
-      if (firstReviewIssues.length === 0 && firstJudgment !== "승인") {
-        firstReviewIssueExtractionFailed = true;
+      } catch (extractError) {
+        if (firstReviewIssues.length === 0 && firstJudgment !== "승인") {
+          firstReviewIssueExtractionFailed = true;
+        }
       }
     }
     specialist.firstReviewIssues = firstReviewIssues;
