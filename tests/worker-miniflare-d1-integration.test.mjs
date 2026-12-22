@@ -359,3 +359,80 @@ test('Miniflare completes the representative-to-Alex-to-specialist-to-team-lead 
   assert.ok(events.results.some(event => String(event.stage || '').includes('본부장 업무 분석 및 배정')));
   assert.ok(events.results.some(event => String(event.stage || '').includes('팀장 2차 최종 검수')));
 });
+
+
+test('contract PDF review uses the legal fast lane and preserves independent specialist and team-lead review', async () => {
+  const taskId = 'miniflare-contract-fast-lane';
+  const contractReply = [
+    '계약서 검토 의견',
+    '',
+    '중요 위험: 조항 5.1의 대금 지급 조건이 검수 합격과 연결되어 있지 않아 구매자가 제품의 적합성을 확인하기 전에 대금을 지급할 위험이 있습니다.',
+    '필요한 수정: 대금 지급 시점을 검수 합격 및 적법한 세금계산서 수령 이후로 정하고, 불합격 시 시정 또는 재납품 절차를 명확히 해야 합니다.',
+    '검토 범위: 계약 당사자 역할, 대금 지급, 검수, 하자 처리 및 책임 제한을 중심으로 실질적인 위험을 확인했습니다.'
+  ].join('\n\n').repeat(3);
+  const replies = [
+    contractReply,
+    '검수 판정: 승인\n\n대금 지급 조건과 검수 합격의 관계를 정확히 지적했고, 수정 방향도 실무적으로 타당합니다. 중대한 누락이나 오류가 확인되지 않아 승인합니다.',
+    JSON.stringify({
+      judgment: '승인',
+      revisionChecks: [],
+      completedChanges: [],
+      unresolvedIssues: [],
+      newRisks: [],
+      verificationNeeded: [],
+      summary: '독립 검수 승인'
+    })
+  ];
+  const aiOrigin = fetchMock.get('https://openrouter.ai');
+  for (const reply of replies) {
+    aiOrigin.intercept({ method: 'POST', path: '/api/v1/chat/completions' }).reply(200, JSON.stringify({
+      choices: [{ message: { content: reply }, finish_reason: 'stop' }]
+    }));
+  }
+
+  const displayNames = { COO: '알렉스', 'LE-01': '피터', 'LE-02': '앤' };
+  const employees = employeeDirectory.map(employee => ({ ...employee, name: displayNames[employee.id] || employee.name }));
+  const payload = {
+    taskId,
+    idempotencyKey: taskId,
+    task: '첨부한 계약서 전체를 검토하고 실질적인 법률·상업상 위험과 필요한 수정 조항을 검토해 주세요.\n\n[계약서 PDF 원문: contract-fast-lane.pdf]\n총 1페이지에서 추출한 본문입니다.\n\n[페이지 1]\n조항 5.1 대금 지급 및 검수 조건',
+    employee: '알렉스',
+    employeeId: 'COO',
+    employees
+  };
+  let finalResponse = null;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const response = await mf.dispatchFetch('https://worker.test/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + ACCESS
+      },
+      body: JSON.stringify(payload)
+    });
+    const body = await response.json();
+    if (body.status === 'PROCESSING') {
+      assert.equal(response.status, 202, JSON.stringify(body));
+      continue;
+    }
+    finalResponse = { status: response.status, body };
+    break;
+  }
+
+  assert.ok(finalResponse, 'contract PDF fast lane should finish within the bounded resume loop');
+  assert.equal(finalResponse.status, 200, JSON.stringify(finalResponse.body));
+  assert.equal(finalResponse.body.workflow.leadDepartment, '법무');
+  assert.equal(finalResponse.body.deliverables[0].id, 'LE-02');
+  assert.equal(finalResponse.body.deliverables[0].teamLeader, '피터');
+  assert.equal(finalResponse.body.finalReviewResults[0].judgment, '승인');
+  assert.equal(finalResponse.body.workflow.reviewGate.finalReleaseAllowed, true);
+
+  const checkpoints = await db.prepare(
+    'SELECT stage_key FROM task_checkpoints WHERE task_id = ? ORDER BY stage_key'
+  ).bind(taskId).all();
+  assert.deepEqual(checkpoints.results.map(item => item.stage_key), [
+    'v51_ai_call_0',
+    'v51_ai_call_1',
+    'v51_ai_call_2'
+  ]);
+});
