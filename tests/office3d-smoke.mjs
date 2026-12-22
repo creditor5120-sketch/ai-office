@@ -311,7 +311,7 @@ try {
   await page.locator('#detailToggle').click();
   await page.locator('#detailView').waitFor({ state: 'visible' });
   await page.locator('#representativeAccessToken').fill('smoke-test-representative-token');
-  const managerCard = page.locator('#staffStrip .staffCard[data-emp="COO"]');
+  const managerCard = page.locator('#detailEmployeeList .detailPerson[data-emp="COO"]');
   await managerCard.waitFor({ state: 'visible', timeout: 10000 });
   await managerCard.click();
   await page.locator('#chatName').getByText('알렉스').waitFor({ state: 'visible', timeout: 5000 }).catch(async () => {
