@@ -314,10 +314,11 @@ try {
   const managerCard = page.locator('#detailEmployeeList .detailPerson[data-emp="COO"]');
   await managerCard.waitFor({ state: 'visible', timeout: 10000 });
   await managerCard.click();
-  await page.locator('#chatName').getByText('알렉스').waitFor({ state: 'visible', timeout: 5000 }).catch(async () => {
-    const actual = (await page.locator('#chatName').innerText()).trim();
-    throw new Error(`Selecting COO did not update the active employee. Expected 알렉스, found ${actual || '(empty)'}`);
-  });
+  await page.waitForFunction(() => (document.querySelector('#chatName')?.innerText || '').includes('알렉스'), { timeout: 5000 });
+  const selectedManagerName = (await page.locator('#chatName').innerText()).trim();
+  if (!selectedManagerName.includes('알렉스')) {
+    throw new Error(`Selecting COO did not update the active employee. Expected 알렉스, found ${selectedManagerName || '(empty)'}`);
+  }
   await page.locator('#close').click();
   const restoredItem = page.locator('#taskHistoryList .historyItem').filter({ hasText: '복원 테스트 업무 지시' });
   await restoredItem.waitFor({ state: 'visible', timeout: 10000 });
