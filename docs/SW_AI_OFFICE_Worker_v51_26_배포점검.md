@@ -58,3 +58,12 @@ v11은 업무를 생성하지 않는 다음 읽기 전용 요청을 보낸다.
 ## 배포 상태 원칙
 
 GitHub의 최신 소스 및 CI 성공은 Cloudflare 운영 Worker 배포 성공을 의미하지 않는다. Cloudflare 계정 권한과 실제 운영 설정을 확인할 수 없는 상태에서는 배포 완료로 표시하지 않는다.
+---
+
+## 2026-12-22 운영 읽기 전용 점검 기록
+
+- GitHub Actions live Worker smoke run #50961108713에서 운영 Worker의 CORS preflight가 HTTP 200으로 응답하고, GitHub Pages Origin 및 필요한 요청 헤더가 허용됨을 확인함.
+- 인증정보 없이 전송한 get_recent_tasks 요청은 HTTP 401로 거부됨. 인증 경계가 동작함을 확인함.
+- 동일 실행의 로그에서 인증된 D1 조회 단계는 SKIP으로 확인됨. GitHub Actions Secret 중 적어도 하나가 비어 있어 OFFICE_ACCESS_TOKEN 및 REPRESENTATIVE_ACCESS_TOKEN을 이용한 실제 D1 조회는 검증되지 않음.
+- 따라서 이 실행은 Worker의 공개 접근 차단과 CORS만 확인한 것이며, 운영 D1 연결·스키마·업무 이력 조회의 성공 근거로 사용하지 않음.
+- 다음 검증은 GitHub Actions Secret 설정 상태를 확인한 뒤 읽기 전용 get_recent_tasks 요청으로 수행한다. Secret 값은 저장소, 코드, 로그, 이 문서에 기록하지 않는다.
