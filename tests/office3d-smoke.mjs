@@ -157,7 +157,16 @@ try {
     const body = JSON.parse(route.request().postData() || '{}');
     if (!body.action && body.employeeId) {
       routedPayloads.push(body);
-      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'smoke route capture' }) });
+      if (String(body.task || '').includes('[계약서 PDF 원문: contract-smoke.pdf]')) {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+          reply: 'PDF text extraction smoke test passed.',
+          workflow: { currentStage: '완료', status: 'COMPLETED', resultStatus: 'APPROVED', reviewGate: { finalReleaseAllowed: true } },
+          deliverables: [],
+          finalReviewResults: []
+        }) });
+      } else {
+        await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'smoke route capture' }) });
+      }
     } else {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
     }
@@ -170,7 +179,7 @@ try {
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#sendTask').click();
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
-  await page.waitForFunction(() => document.querySelector('#chatHistory')?.innerText.includes('처리 오류: smoke route capture'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('#chatHistory')?.innerText.includes('PDF text extraction smoke test passed.'), { timeout: 15000 });
   await page.evaluate(() => localStorage.removeItem('swAIOfficePendingTask'));
   const lastPayload = routedPayloads[routedPayloads.length - 1];
   if (!String(lastPayload.task || '').includes('[계약서 PDF 원문: contract-smoke.pdf]') || !String(lastPayload.task || '').includes('CONTRACT PDF EXTRACTION TEST')) {
@@ -205,7 +214,8 @@ try {
   await page.waitForFunction(() => {
     try {
       const record = JSON.parse(localStorage.getItem('swAIOfficePendingTask') || 'null');
-      return record?.task === '직원 직접 업무 라우팅 회귀 테스트' && record?.status === 'INTERRUPTED';
+      const errorBubble = [...document.querySelectorAll('#chatHistory .chatBubble')].some(node => node.textContent.includes('처리 오류: smoke route capture'));
+      return record?.task === '직원 직접 업무 라우팅 회귀 테스트' && record?.status === 'INTERRUPTED' && errorBubble;
     } catch { return false; }
   }, { timeout: 15000 });
   if (routedPayloads.length !== 2 || routedPayloads[1].employeeId !== 'LE-01' || routedPayloads[1].employee !== '피터') {
