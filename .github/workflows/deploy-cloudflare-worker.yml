@@ -105,14 +105,20 @@ jobs:
           AFTER_DB_ID=$(jq -r '.result.bindings[] | select(.name == "DB" and .type == "d1") | .id' after-settings.json)
           BEFORE_COMPAT=$(jq -r '.result.compatibility_date' current-settings.json)
           AFTER_COMPAT=$(jq -r '.result.compatibility_date' after-settings.json)
+          BEFORE_FLAGS=$(jq -c '.result.compatibility_flags // []' current-settings.json)
+          AFTER_FLAGS=$(jq -c '.result.compatibility_flags // []' after-settings.json)
+          BEFORE_USAGE=$(jq -r '.result.usage_model // ""' current-settings.json)
+          AFTER_USAGE=$(jq -r '.result.usage_model // ""' after-settings.json)
           jq -c '[.result.bindings[]? | select(.type == "secret_text") | .name] | sort' \
             after-settings.json > secret-bindings-after.json
 
           test -n "$BEFORE_DB_ID"
           test "$BEFORE_DB_ID" = "$AFTER_DB_ID"
           test "$BEFORE_COMPAT" = "$AFTER_COMPAT"
+          test "$BEFORE_FLAGS" = "$AFTER_FLAGS"
+          test "$BEFORE_USAGE" = "$AFTER_USAGE"
           diff -u secret-bindings-before.json secret-bindings-after.json
-          echo "PASS: D1 binding, secret bindings, and compatibility date are unchanged."
+          echo "PASS: D1 binding, secret bindings, compatibility date/flags, and usage model are unchanged."
 
       - name: Smoke-test production Worker
         shell: bash
