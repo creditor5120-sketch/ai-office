@@ -524,10 +524,10 @@ async function submitSelectedTask(value,resumeRecord=null){
   updateChatBubble(pending,data.reply);
   (Array.isArray(data.deliverables)?data.deliverables:[]).forEach((item,index)=>{
    const heading=(index+1)+". "+(item.title||item.name||"전문 직원 결과물")+" · "+(item.department||"")+(item.status?" · "+item.status:"");
-   appendChat(heading,String(item.content||"결과물 본문이 반환되지 않았습니다."),p.id);
+   appendChat(heading,String(item.content||"결과물 본문이 반환되지 않았습니다."),pending.dataset.employeeId||p.id);
   });
   (Array.isArray(data.finalReviewResults)?data.finalReviewResults:[]).forEach(item=>{
-   appendChat("팀장 최종 검수 · "+(item.name||"담당 팀장")+" · "+(item.judgment||item.status||"판정 미기재"),String(item.review||item.details?.summary||"검수 의견 없음"),p.id);
+   appendChat("팀장 최종 검수 · "+(item.name||"담당 팀장")+" · "+(item.judgment||item.status||"판정 미기재"),String(item.review||item.details?.summary||"검수 의견 없음"),pending.dataset.employeeId||p.id);
   });
   let audit=null;try{audit=await fetchTaskAuditHistory(taskId,token)}catch(auditError){updateChatBubble(pending,data.reply+'\n\n서버 상세 이력 조회는 실패했습니다: '+(auditError.message||String(auditError)))}
   applyFinalWorkStates(data,taskId,task,p.id);
