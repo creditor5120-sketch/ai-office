@@ -18,6 +18,31 @@ const server = createServer(async (req, res) => {
     res.end('Not found');
   }
 });
+function minimalPdf(text) {
+  const escaped = String(text).replace(/[\\()]/g, '\\await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));');
+  const stream = 'BT\n/F1 12 Tf\n72 720 Td\n(' + escaped + ') Tj\nET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+  });
+  const xrefOffset = Buffer.byteLength(pdf);
+  pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
+  offsets.slice(1).forEach(offset => {
+    pdf += String(offset).padStart(10, '0') + ' 00000 n \n';
+  });
+  pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF';
+  return Buffer.from(pdf);
+}
+
 await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
 
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader'] });
@@ -139,7 +164,9 @@ try {
   });
   await page.locator('#staffStrip .staffCard[data-emp="CEO"]').first().click();
   await page.locator('#close').click();
-  await page.locator('#taskInput').fill('대표 업무 라우팅 회귀 테스트');
+  await page.locator('#contractPdfInput').setInputFiles({ name: 'contract-smoke.pdf', mimeType: 'application/pdf', buffer: minimalPdf('CONTRACT PDF EXTRACTION TEST') });
+  await page.waitForFunction(() => document.querySelector('#contractPdfStatus')?.textContent.includes('첨부 준비 완료'), { timeout: 30000 });
+  await page.locator('#taskInput').fill('첨부 계약서 PDF 검토');
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
   await page.locator('#sendTask').click();
   await page.waitForTimeout(200);
@@ -147,6 +174,10 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#chatHistory .chatBubble').length >= 2, { timeout: 15000 });
   await page.waitForTimeout(1000);
   const lastPayload = routedPayloads[routedPayloads.length - 1];
+  if (!String(lastPayload.task || '').includes('[계약서 PDF 원문: contract-smoke.pdf]') || !String(lastPayload.task || '').includes('CONTRACT PDF EXTRACTION TEST')) {
+    throw new Error('PDF 본문이 실제 업무 요청 payload에 포함되지 않았습니다.');
+  }
+
   if (!lastPayload || lastPayload.employeeId !== 'COO' || lastPayload.employee !== '알렉스') {
     throw new Error('Routing contract violation: CEO selection must route to COO 알렉스. Payload: ' + JSON.stringify(lastPayload));
   }
