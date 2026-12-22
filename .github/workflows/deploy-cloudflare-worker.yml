@@ -1,0 +1,137 @@
+name: Deploy SW AI OFFICE Worker (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: "Production Worker에 새 코드를 배포합니다. 체크해야 실제 배포됩니다."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sw-ai-office-worker-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm_production_deploy == true && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Verify Cloudflare credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CF_ACCOUNT_ID" || -z "$CF_API_TOKEN" ]]; then
+            echo "::error::Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to GitHub Actions secrets."
+            exit 1
+          fi
+
+      - name: Read current Worker settings and preserve bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/ai-office-api"
+          curl --silent --show-error --fail-with-body \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            "$API/settings" -o current-settings.json
+
+          jq -e '.success == true and (.result.compatibility_date | type == "string") and (.result.bindings | type == "array")' \
+            current-settings.json >/dev/null
+
+          jq '
+            .result as $r |
+            ($r.bindings // []) as $bindings |
+            {
+              main_module: "main.js",
+              compatibility_date: $r.compatibility_date,
+              bindings: [$bindings[] | select(.type != "secret_text")],
+              keep_bindings: (if any($bindings[]?; .type == "secret_text") then ["secret_text"] else [] end)
+            }
+            + (if ($r | has("compatibility_flags")) then {compatibility_flags: $r.compatibility_flags} else {} end)
+            + (if ($r | has("usage_model")) then {usage_model: $r.usage_model} else {} end)
+            + (if ($r | has("logpush")) then {logpush: $r.logpush} else {} end)
+            + (if ($r | has("observability")) then {observability: $r.observability} else {} end)
+            + (if ($r | has("placement")) then {placement: $r.placement} else {} end)
+            + (if ($r | has("limits")) then {limits: $r.limits} else {} end)
+            + (if ($r | has("tail_consumers")) then {tail_consumers: $r.tail_consumers} else {} end)
+            + (if ($r | has("tags")) then {tags: $r.tags} else {} end)
+            + (if ($r | has("assets")) then {keep_assets: true} else {} end)
+            + {annotations: {"workers/message": "SW AI OFFICE contract PDF fast-lane deployment"}}
+          ' current-settings.json > deploy-metadata.json
+
+          jq -e '.bindings[] | select(.name == "DB" and .type == "d1" and (.id | type == "string" and length > 0))' \
+            deploy-metadata.json >/dev/null
+
+          jq -c '[.result.bindings[]? | select(.type == "secret_text") | .name] | sort' \
+            current-settings.json > secret-bindings-before.json
+
+          echo "Current D1 binding and compatibility settings found. Secret values will be inherited, not read or printed."
+
+      - name: Upload Worker code while preserving current settings and secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/ai-office-api"
+          curl --silent --show-error --fail-with-body \
+            --request PUT "$API" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -F "metadata=@deploy-metadata.json;type=application/json" \
+            -F "main.js=@worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js;type=application/javascript+module" \
+            -o upload-result.json
+          jq -e '.success == true' upload-result.json >/dev/null
+          echo "Worker source upload completed."
+
+      - name: Verify D1 binding, secret bindings, and compatibility settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/ai-office-api"
+          curl --silent --show-error --fail-with-body \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            "$API/settings" -o after-settings.json
+
+          BEFORE_DB_ID=$(jq -r '.result.bindings[] | select(.name == "DB" and .type == "d1") | .id' current-settings.json)
+          AFTER_DB_ID=$(jq -r '.result.bindings[] | select(.name == "DB" and .type == "d1") | .id' after-settings.json)
+          BEFORE_COMPAT=$(jq -r '.result.compatibility_date' current-settings.json)
+          AFTER_COMPAT=$(jq -r '.result.compatibility_date' after-settings.json)
+          jq -c '[.result.bindings[]? | select(.type == "secret_text") | .name] | sort' \
+            after-settings.json > secret-bindings-after.json
+
+          test -n "$BEFORE_DB_ID"
+          test "$BEFORE_DB_ID" = "$AFTER_DB_ID"
+          test "$BEFORE_COMPAT" = "$AFTER_COMPAT"
+          diff -u secret-bindings-before.json secret-bindings-after.json
+          echo "PASS: D1 binding, secret bindings, and compatibility date are unchanged."
+
+      - name: Smoke-test production Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://ai-office-api.creditor5120.workers.dev/"
+          ORIGIN="https://creditor5120-sketch.github.io"
+
+          PREFLIGHT=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code}" \
+            --request OPTIONS "$URL" \
+            --header "Origin: $ORIGIN" \
+            --header "Access-Control-Request-Method: POST" \
+            --header "Access-Control-Request-Headers: authorization,content-type,x-representative-authorization")
+          test "$PREFLIGHT" = "200"
+
+          UNAUTH=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code}" \
+            --request POST "$URL" \
+            --header "Origin: $ORIGIN" \
+            --header "Content-Type: application/json" \
+            --data '{"action":"get_recent_tasks","limit":1}')
+          test "$UNAUTH" = "401" || test "$UNAUTH" = "403"
+          echo "PASS: production Worker CORS and authentication boundary."
