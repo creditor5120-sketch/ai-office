@@ -38,7 +38,7 @@ function pageTextFromItems(items) {
     .sort((a, b) => b[0] - a[0])
     .map(([, row]) => row.sort((a, b) => a.x - b.x).map(item => item.value).join(" "))
     .filter(Boolean)
-    .join("\\n");
+    .join("\n");
 }
 
 async function extractPdf(file) {
