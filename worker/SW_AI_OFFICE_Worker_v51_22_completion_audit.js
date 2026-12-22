@@ -1081,6 +1081,7 @@ async function askAI(systemPrompt, userPrompt, jsonMode = false) {
 
       // 계약서 PDF는 법무 계약 담당자에게 고정 배정한다. 본 검토와 독립 검수는 그대로 수행한다.
       const isContractPdfReview = /\[계약서 PDF 원문:/.test(task);
+      const contractExternalActionRequested = /(?:체결|서명|날인|발송|전송|송부|제출|공시|투자\s*실행|보내(?:줘|주세요)?)/.test(task);
       const planText = isContractPdfReview
         ? JSON.stringify({
             leadDepartment: "법무",
@@ -1088,8 +1089,10 @@ async function askAI(systemPrompt, userPrompt, jsonMode = false) {
             collaboratingDepartments: [],
             reason: "첨부된 계약서 PDF의 실질적 법률·상업상 위험 검토는 법무 계약 담당 전문 직원의 업무입니다.",
             priority: "P2",
-            approvalRequired: false,
-            approvalReason: "계약서 검토 의견 작성은 내부 검토이며, 계약 체결·발송 등 외부 실행은 별도 승인 대상입니다."
+            approvalRequired: contractExternalActionRequested,
+            approvalReason: contractExternalActionRequested
+              ? "계약서 검토 외에 체결·서명·발송·제출 등 외부 실행이 요청되어 대표 승인이 필요합니다."
+              : "계약서 검토 의견 작성은 내부 검토이며, 계약 체결·발송 등 외부 실행은 별도 승인 대상입니다."
           })
         : await askAI(
 
