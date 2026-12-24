@@ -115,3 +115,23 @@ PR: [#5 SW AI OFFICE v3.15 업무처리 기능 분리 연동](https://github.com
 5. 모든 검증이 통과한 뒤에만 운영 배포 여부를 판단한다.
 
 운영 Worker 배포, Secret 교체, 운영 D1 데이터·스키마 변경은 별도 안전 검증 없이 수행하지 않는다.
+
+## 7. 2026-12-24 개발 재개 및 서버 업무 이력 복원
+
+### 이번 회차 반영
+- 대표이사 단테 화면에서 기존 브라우저의 localStorage에 없는 업무도 Worker의 `get_recent_tasks` API를 통해 D1 저장 목록에서 조회하도록 연결함.
+- 서버 업무 목록은 일반 API 인증값과 대표 전용 조회 인증값을 모두 입력한 경우에만 요청함. 인증값은 브라우저 메모리 입력값으로만 사용하며 localStorage에 저장하지 않음.
+- 서버 목록에서 업무를 선택하면 `get_task_history`로 저장된 최종 보고서·전문 직원 결과물·최종 검수 결과·감사 이력을 복원하고, `get_representative_decision`으로 대표 결정 이력을 다시 조회함.
+- 기존 로컬 업무 기록과 서버 업무 목록은 taskId 기준으로 중복 표시하지 않음. Worker 및 D1의 데이터·스키마는 변경하지 않음.
+- 관련 정적 회귀 검사를 `tests/office3d-entrypoint.test.mjs`에 추가함.
+
+### 검증 결과
+- GitHub Actions Worker/v11 계약 테스트: [실행 #51521550173](https://github.com/creditor5120-sketch/ai-office/actions/runs/51521550173) — 성공.
+- 3D 사무실 브라우저 통합 테스트: [실행 #51521550106](https://github.com/creditor5120-sketch/ai-office/actions/runs/51521550106) — 성공.
+- GitHub Pages 빌드 및 배포: [실행 #51521548454](https://github.com/creditor5120-sketch/ai-office/actions/runs/51521548454) — 성공.
+- 자동 개발 에이전트 재실행 [#51482092294](https://github.com/creditor5120-sketch/ai-office/actions/runs/51482092294) — 성공했으나 해당 회차는 추가 코드 수정안을 생성하지 않음.
+
+### 남은 완성 판정 조건
+- 대표 화면에서 실제 운영 Worker 인증을 거쳐 D1 업무 목록과 상세 결과물을 조회하는 실환경 확인.
+- 운영 AI 제공자 호출을 포함한 대표 지시 → 알렉스 분석·배정 → 전문 직원 수행 → 팀장 최종 검수 → 대표 승인/반려의 실제 E2E 1건 확인.
+- 위 실환경 검증 전까지 운영 Worker·Secret·D1 변경은 하지 않으며, 코드 테스트 성공만으로 서비스 최종 완성을 선언하지 않음.
