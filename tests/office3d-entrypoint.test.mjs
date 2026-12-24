@@ -37,6 +37,11 @@ test('GitHub Pages root opens the integrated 3D office', async () => {
   assert.match(office, /최종 검수가 누락된 결과물/);
   assert.match(office, /최종 검수 승인 상태가 아닌 결과물/);
   assert.match(office, /대표 승인 보류:/);
+  assert.match(office, /async function loadServerTaskHistory\(\)/);
+  assert.match(office, /action:'get_recent_tasks',limit:20/);
+  assert.match(office, /serverTaskHistoryCache\.forEach/);
+  assert.match(office, /savedResult=audit\?\.result/);
+  assert.match(office, /addEventListener\('change',loadServerTaskHistory\)/);
   assert.match(office, /아직 등록된 전사 업무 보고가 없습니다/);
 });
 
