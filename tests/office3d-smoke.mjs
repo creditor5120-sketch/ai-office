@@ -315,7 +315,6 @@ try {
     return !panel || getComputedStyle(panel).display === 'none' || panel.textContent.includes('초기화 오류');
   }, { timeout: 45000 });
   await page.locator('#officeChatToken').fill('smoke-test-api-token');
-  await page.locator('#representativeAccessToken').fill('smoke-test-representative-token');
   await page.locator('#detailToggle').click();
   await page.locator('#detailView').waitFor({ state: 'visible' });
   await page.locator('#representativeAccessToken').fill('smoke-test-representative-token');
