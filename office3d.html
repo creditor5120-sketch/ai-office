@@ -425,6 +425,7 @@ document.getElementById('zoomIn').onclick=()=>{camera.position.multiplyScalar(.8
 document.getElementById('zoomOut').onclick=()=>{camera.position.multiplyScalar(1.18);controls.update()};
 
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),modal=document.getElementById('modal');let selected=null,selectedTaskForDecision=null;
+let serverTaskHistoryCache=[],serverTaskHistoryRequest=0;
 const PENDING_TASK_KEY='swAIOfficePendingTask';let taskSubmissionInProgress=false;
 function readPendingTask(){try{const value=JSON.parse(localStorage.getItem(PENDING_TASK_KEY)||'null');return value&&typeof value==='object'&&value.taskId&&value.task&&value.employeeId?value:null}catch(_){return null}}
 function renderPendingTaskRecovery(){
@@ -441,7 +442,7 @@ function selectAvatar(a,showProfile=true){
  const p=a.userData.person;document.getElementById('selectedCount')&&(document.getElementById('selectedCount').textContent='1');
  const displayName=p.id==='CEO'?'단테':(p.id==='COO'?'알렉스':(characterNames[p.id]||p.name));document.getElementById('chatName').textContent=displayName;const selectedState=readEmployeeStates()[p.id]||{};document.getElementById('chatRole').textContent=(p.department||'')+' · '+(p.id==='CEO'?'대표이사':(p.id==='COO'?'본부장':(p.position||'직원')))+' · '+(selectedState.status||p.workStatus||'업무 대기');
  renderEmployeeChat(p.id,p.instruction||'담당 업무를 수행하는 직원입니다.');
- renderTaskHistory();selectedTaskForDecision=null;renderRepresentativeDecision(null);
+ renderTaskHistory();selectedTaskForDecision=null;renderRepresentativeDecision(null);if(p.id==='CEO')loadServerTaskHistory();
  document.getElementById('chatAvatar').textContent='👤';
  document.querySelectorAll('.staffCard,.detailPerson').forEach(el=>el.classList.toggle('active',el.dataset.emp===p.id));
  document.getElementById('detailTop').textContent=p.name+' · '+(p.department||'')+' '+(p.position||'');
@@ -646,7 +647,31 @@ function loadCombinedTaskHistory(){
   if(!previous){merged.set(item.taskId,item);return}
   merged.set(item.taskId,{...item,...previous,employeeId:item.employeeId||previous.employeeId||null,employeeIds:[...new Set([...(previous.employeeIds||[]),...(item.employeeIds||[]),item.employeeId,previous.employeeId].filter(Boolean))],employeeName:item.employeeName||previous.employeeName||null,department:item.department||previous.department||null,representativeDecision:item.representativeDecision||previous.representativeDecision||null,audit:item.audit||previous.audit||null});
  });
+ serverTaskHistoryCache.forEach(item=>{if(item?.taskId&&!merged.has(item.taskId))merged.set(item.taskId,item)});
  return [...merged.values()].sort((a,b)=>new Date(b.savedAt||0)-new Date(a.savedAt||0)).slice(0,20);
+}
+async function loadServerTaskHistory(){
+ const personId=selected?.userData?.person?.id;
+ if(personId!=='CEO')return;
+ const apiToken=document.getElementById('officeChatToken')?.value.trim()||'';
+ const representativeToken=document.getElementById('representativeAccessToken')?.value.trim()||'';
+ if(!apiToken||!representativeToken)return;
+ const requestId=++serverTaskHistoryRequest;
+ try{
+  const response=await fetch('https://ai-office-api.creditrusto.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiToken,'X-Representative-Authorization':'Bearer '+representativeToken},body:JSON.stringify({action:'get_recent_tasks',limit:20})});
+  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){throw new Error(raw||'서버 업무 목록을 해석할 수 없습니다.')}
+  if(!response.ok)throw new Error(data.error||'서버 업무 목록 조회에 실패했습니다.');
+  if(requestId!==serverTaskHistoryRequest||selected?.userData?.person?.id!=='CEO')return;
+  if(!Array.isArray(data.tasks))throw new Error('서버 업무 목록 형식이 올바르지 않습니다.');
+  serverTaskHistoryCache=data.tasks.filter(item=>item&&typeof item.taskId==='string'&&item.taskId).map(item=>({
+   taskId:item.taskId,task:String(item.task||'업무 내용 미기재'),savedAt:item.createdAt||item.updatedAt||'',
+   employeeId:null,employeeName:'서버 저장 업무',serverOnly:true,serverStatus:item.status||'',
+   serverStage:item.currentStage||'',serverError:item.error||''
+  }));
+  renderTaskHistory();
+ }catch(error){
+  if(requestId===serverTaskHistoryRequest)appendChat('시스템','서버에 저장된 최근 업무 목록을 불러오지 못했습니다: '+(error.message||String(error)));
+ }
 }
 function saveTaskHistory(task,taskId,reply,deliverables,workflow,finalReviewResults,audit,employee){
  let history=[];
@@ -688,6 +713,14 @@ async function refreshTaskRecordFromServer(record){
   const audit=await fetchTaskAuditHistory(taskId,apiToken,representativeToken);
   if(selectedTaskForDecision?.taskId!==taskId)return;
   record.audit=audit;
+  const savedResult=audit?.result&&typeof audit.result==='object'?audit.result:null;
+  if(savedResult){
+   record.reply=typeof savedResult.reply==='string'?savedResult.reply:record.reply;
+   record.deliverables=Array.isArray(savedResult.deliverables)?savedResult.deliverables:record.deliverables||[];
+   record.workflow=savedResult.workflow&&typeof savedResult.workflow==='object'?savedResult.workflow:record.workflow||{};
+   record.finalReviewResults=Array.isArray(savedResult.finalReviewResults)?savedResult.finalReviewResults:record.finalReviewResults||[];
+   record.employeeIds=[...new Set([...(record.employeeIds||[]),...(record.deliverables||[]).map(item=>item?.id).filter(Boolean)])];
+  }
   const response=await fetch('https://ai-office-api.creditor5120.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiToken,'X-Representative-Authorization':'Bearer '+representativeToken},body:JSON.stringify({action:'get_representative_decision',taskId})});
   const raw=await response.text();let decisionData;try{decisionData=JSON.parse(raw)}catch(_){throw new Error(raw||'대표 결정 이력을 해석할 수 없습니다.')}
   if(!response.ok)throw new Error(decisionData.error||'대표 결정 이력 조회에 실패했습니다.');
@@ -700,6 +733,7 @@ async function refreshTaskRecordFromServer(record){
    const detail=event.detail||{};
    return (event.eventType||'이력')+' · '+(event.stage||'단계 미기재')+' · '+(detail.outcome||detail.summary||detail.decisionLabel||'')+' · '+stamp;
   });
+  if(record.serverOnly&&record.reply){appendChat('서버 복원 결과',record.reply);(record.deliverables||[]).forEach((item,index)=>appendChat((index+1)+'. '+(item.title||'전문 직원 결과물')+' · '+(item.department||''),String(item.content||'결과물 본문이 없습니다.')));(record.finalReviewResults||[]).forEach(item=>appendChat('팀장 최종 검수 · '+(item.name||'담당 팀장')+' · '+(item.judgment||item.status||'판정 미기재'),String(item.review||item.details?.summary||'검수 의견 없음')));record.serverOnly=false;}
   if(eventLines.length)appendChat('서버 원본 감사 이력',eventLines.join('\n').slice(0,18000));
   if(audit.truncated)appendChat('시스템','서버 감사 이력이 300건을 초과하여 최근 300건만 표시합니다.');
   for(const key of ['swAIOfficeTaskHistory','swAIOffice3DTaskHistory']){
@@ -726,7 +760,7 @@ function renderTaskHistory(){
  visibleHistory.slice(0,5).forEach(record=>{
   const item=document.createElement('button');item.type='button';item.className='historyItem';
   const date=new Date(record.savedAt),stamp=Number.isNaN(date.getTime())?'':date.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
-  item.textContent=(record.employeeName?record.employeeName+' · ':'')+(record.task||'업무 내용 미기재').slice(0,72)+' · '+stamp;
+  item.textContent=(record.employeeName?record.employeeName+' · ':'')+(record.task||'업무 내용 미기재').slice(0,72)+' · '+(record.serverOnly?(record.serverStatus||'서버 저장')+' · ':'')+stamp;
   item.addEventListener('click',()=>{
    selectedTaskForDecision=record;renderRepresentativeDecision(record);
    appendChat('이전 업무 지시',record.task||'');
@@ -822,6 +856,8 @@ function renderWorkflowSummary(data,audit=null,employeeId=selected?.userData.per
 }
 function refreshStaffCards(){const states=readEmployeeStates();document.querySelectorAll('.staffCard,.detailPerson').forEach(el=>{const p=avatars.find(a=>a.userData.person.id===el.dataset.emp)?.userData.person;if(!p)return;const status=el.querySelector('.staffStatus');if(status)status.textContent='상태: '+(states[p.id]?.status||p.workStatus||'업무 대기')});syncAvatarWorkStates(true);if(selected)selectAvatar(selected,false)}
 document.getElementById('sendTask').onclick=()=>submitSelectedTask(document.getElementById('taskInput').value);
+document.getElementById('officeChatToken')?.addEventListener('change',loadServerTaskHistory);
+document.getElementById('representativeAccessToken')?.addEventListener('change',loadServerTaskHistory);
 document.getElementById('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submitSelectedTask(e.target.value)}});
 document.getElementById('resumePendingTask').addEventListener('click',async()=>{
  const record=readPendingTask();if(!record)return;renderPendingTaskRecovery();
