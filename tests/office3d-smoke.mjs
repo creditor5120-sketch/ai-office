@@ -53,7 +53,7 @@ try {
 
   const officeAudit = await page.evaluate(() => window.__officeFloorAudit?.());
   if (!officeAudit || officeAudit.floorCount !== 1 || officeAudit.activeFloor !== 1 || officeAudit.visibleOffice !== true || officeAudit.teamCount !== 6 || officeAudit.deskCount < 31) {
-    throw new Error('단층 사무실 상태 감사 정보가 올바르지 않습니다: ' + JSON.stringify(officeAudit));
+    throw new Error('단층 사무실 상태 감사 정보가 올바르지 않습니다 (deskCount < 31): ' + JSON.stringify(officeAudit));
   }
   if (officeAudit.avatarCount < 30) throw new Error('단층 사무실 직원 캐릭터가 충분하지 않습니다');
   await page.waitForTimeout(500);
