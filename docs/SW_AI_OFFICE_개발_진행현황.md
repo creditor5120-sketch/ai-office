@@ -129,6 +129,8 @@ PR: [#5 SW AI OFFICE v3.15 업무처리 기능 분리 연동](https://github.com
 - GitHub Actions Worker/v11 계약 테스트: [실행 #51521550173](https://github.com/creditor5120-sketch/ai-office/actions/runs/51521550173) — 성공.
 - 3D 사무실 브라우저 통합 테스트: [실행 #51521550106](https://github.com/creditor5120-sketch/ai-office/actions/runs/51521550106) — 성공.
 - GitHub Pages 빌드 및 배포: [실행 #51521548454](https://github.com/creditor5120-sketch/ai-office/actions/runs/51521548454) — 성공.
+- D1 서버 전용 업무 목록·최종 보고서·결과물·검수 의견 복원 브라우저 회귀 테스트: [실행 #51523452423](https://github.com/creditor5120-sketch/ai-office/actions/runs/51523452423) — 성공.
+- 해당 테스트 코드가 포함된 GitHub Pages 빌드 및 배포: [실행 #51523450166](https://github.com/creditor5120-sketch/ai-office/actions/runs/51523450166) — 성공.
 - 자동 개발 에이전트 재실행 [#51482092294](https://github.com/creditor5120-sketch/ai-office/actions/runs/51482092294) — 성공했으나 해당 회차는 추가 코드 수정안을 생성하지 않음.
 
 ### 남은 완성 판정 조건
