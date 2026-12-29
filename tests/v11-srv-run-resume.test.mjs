@@ -19,6 +19,7 @@ function makeRunner(responses) {
     st: { wfRun: false, phase: {} },
     setPhase: () => {},
     wfLog: () => {},
+    drawChat: () => {},
     srvPost: async payload => {
       calls.push(payload);
       const next = responses.shift();
