@@ -1,7 +1,7 @@
 // SW AI OFFICE Worker v51.26 - OpenRouter/Gemini dual provider + completion audit integrity
 // Quota waits must not use the short checkpoint-yield delay; otherwise the UI burns
 // through its bounded retry attempts before a free-tier provider quota can recover.
-export function getResumeDelayMs(nextStatus, modelUnavailableResumable, timeoutResumable) {
+function getResumeDelayMs(nextStatus, modelUnavailableResumable, timeoutResumable) {
   if (nextStatus === "WAITING_FOR_API_QUOTA") return 30000;
   if (modelUnavailableResumable || timeoutResumable) return 30000;
   return 1200;
