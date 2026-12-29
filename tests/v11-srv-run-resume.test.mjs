@@ -18,6 +18,7 @@ function makeRunner(responses) {
     srvLastStage: "",
     st: { wfRun: false, phase: {} },
     setPhase: () => {},
+    wfLog: () => {},
     srvPost: async payload => {
       calls.push(payload);
       const next = responses.shift();
