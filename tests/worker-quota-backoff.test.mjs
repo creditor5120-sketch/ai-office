@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js", import.meta.url), "utf8");
-const executable = source.replace("export default {", "const worker = {") + "\\nglobalThis.__getResumeDelayMs = getResumeDelayMs;";
+const executable = source.replace("export default {", "const worker = {") + '\n;globalThis.__getResumeDelayMs = getResumeDelayMs;';
 const sandbox = {};
 vm.runInNewContext(executable, sandbox, { filename: "SW_AI_OFFICE_Worker_v51_22_completion_audit.js" });
 const getResumeDelayMs = sandbox.__getResumeDelayMs;
