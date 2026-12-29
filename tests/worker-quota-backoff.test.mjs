@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getResumeDelayMs } from "../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const source = await readFile(new URL("../worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js", import.meta.url), "utf8");
+const executable = source.replace("export default {", "const worker = {") + "\\nglobalThis.__getResumeDelayMs = getResumeDelayMs;";
+const sandbox = {};
+vm.runInNewContext(executable, sandbox, { filename: "SW_AI_OFFICE_Worker_v51_22_completion_audit.js" });
+const getResumeDelayMs = sandbox.__getResumeDelayMs;
 
 test("AI quota exhaustion waits 30 seconds before resuming", () => {
   assert.equal(getResumeDelayMs("WAITING_FOR_API_QUOTA", false, false), 30000);
