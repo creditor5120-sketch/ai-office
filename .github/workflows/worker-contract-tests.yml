@@ -27,6 +27,7 @@ on:
       - "worker/SW_AI_OFFICE_Worker_v51_22_completion_audit.js"
       - "docs/SW_AI_OFFICE_Worker_v51_26_배포점검.md"
       - "tests/v11-worker-connection.test.mjs"
+      - "tests/v11-srv-run-resume.test.mjs"
       - "tests/worker-auth-audit.test.mjs"
       - "tests/worker-d1-sqlite-integration.test.mjs"
       - "tests/worker-miniflare-d1-integration.test.mjs"
