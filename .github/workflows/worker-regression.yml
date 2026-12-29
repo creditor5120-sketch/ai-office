@@ -1,0 +1,28 @@
+name: SW AI OFFICE Worker regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "tests/worker-quota-backoff.test.mjs"
+      - ".github/workflows/worker-regression.yml"
+  pull_request:
+    paths:
+      - "worker/**"
+      - "tests/worker-quota-backoff.test.mjs"
+      - ".github/workflows/worker-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Worker quota recovery tests
+        run: node --test tests/worker-quota-backoff.test.mjs
