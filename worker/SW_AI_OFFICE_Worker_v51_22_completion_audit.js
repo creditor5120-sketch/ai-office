@@ -1,4 +1,12 @@
 // SW AI OFFICE Worker v51.26 - OpenRouter/Gemini dual provider + completion audit integrity
+// Quota waits must not use the short checkpoint-yield delay; otherwise the UI burns
+// through its bounded retry attempts before a free-tier provider quota can recover.
+export function getResumeDelayMs(nextStatus, modelUnavailableResumable, timeoutResumable) {
+  if (nextStatus === "WAITING_FOR_API_QUOTA") return 30000;
+  if (modelUnavailableResumable || timeoutResumable) return 30000;
+  return 1200;
+}
+
 export default {
 
   async fetch(request, env) {
@@ -2985,7 +2993,7 @@ return json(successPayload);
     resumeRequired: resumable || nextStatus === "WAITING_FOR_API_QUOTA" || Boolean(failurePersistenceBlocked),
     modelUnavailableResumable,
     timeoutResumable,
-    resumeDelayMs: (modelUnavailableResumable || timeoutResumable) ? 30000 : 1200,
+    resumeDelayMs: getResumeDelayMs(nextStatus, modelUnavailableResumable, timeoutResumable),
     cachedAiCallCount: cachedAiCalls.size,
     error: failurePersistenceBlocked
       ? "실패 상태와 감사 이력을 D1에 확정하지 못해 실행 잠금을 유지하고 있습니다. 잠금 만료 후 같은 업무 ID로 자동 재개를 시도합니다."
