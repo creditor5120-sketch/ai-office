@@ -531,7 +531,7 @@ async function submitSelectedTask(value,resumeRecord=null){
   (Array.isArray(data.finalReviewResults)?data.finalReviewResults:[]).forEach(item=>{
    appendChat("팀장 최종 검수 · "+(item.name||"담당 팀장")+" · "+(item.judgment||item.status||"판정 미기재"),String(item.review||item.details?.summary||"검수 의견 없음"),pending.dataset.employeeId||p.id);
   });
-  let audit=null;\n  const representativeToken=document.getElementById('representativeAccessToken')?.value.trim()||'';\n  if(representativeToken){\n   try{audit=await fetchTaskAuditHistory(taskId,token,representativeToken)}\n   catch(auditError){updateChatBubble(pending,data.reply+'\\n\\n서버 상세 이력 조회는 실패했습니다: '+(auditError.message||String(auditError)))}\n  }
+  let audit=null;\n  const representativeToken=document.getElementById('representativeAccessToken')?.value.trim()||'';\n  if(representativeToken){\n   try{audit=await fetchTaskAuditHistory(taskId,token,representativeToken)}\n   catch(auditError){updateChatBubble(pending,data.reply+String.fromCharCode(10,10)+'서버 상세 이력 조회는 실패했습니다: '+(auditError.message||String(auditError)))}\n  }
   applyFinalWorkStates(data,taskId,task,p.id);
   saveTaskHistory(task,taskId,data.reply,data.deliverables||[],data.workflow||{},data.finalReviewResults||[],audit,p);
   clearPendingTask(taskId);
