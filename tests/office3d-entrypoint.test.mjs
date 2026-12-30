@@ -133,5 +133,5 @@ test('3D office sends representative credentials for protected audit and decisio
   assert.match(refresh, /action:'get_representative_decision',taskId/);
   assert.match(refresh, /'X-Representative-Authorization':'Bearer '\+representativeToken/);
 
-  assert.match(office, /fetchTaskAuditHistory\(taskId,token,document\.getElementById\('representativeAccessToken'\)/);
+  assert.match(office, /const representativeToken=document\.getElementById\('representativeAccessToken'\)\?\.value\.trim\(\)\|\|''/);\n  assert.match(office, /if\(representativeToken\)\{\s*try\{audit=await fetchTaskAuditHistory\(taskId,token,representativeToken\)\}/);\n  assert.doesNotMatch(office, /fetchTaskAuditHistory\(taskId,token\)/, '업무 완료 시 대표 인증값 없이 보호된 감사 이력을 조회하지 않아야 합니다.');
 });
