@@ -1,9 +1,9 @@
 # SW AI OFFICE 자동 개발 점검
 
 - 결과: 검토용 수정안 생성
-- 요약: Implement a robust, idempotent task resumption mechanism for the 3D office workflow.
+- 요약: Implement idempotent task resumption and audit history restoration for the representative CEO.
 
 ## 판단 근거
 
-The current implementation lacks a reliable way to resume interrupted tasks. By introducing a persistent `swAIOfficePendingTask` in localStorage, the system can now track the `taskId`, `employeeId`, and `task` content. This allows the user to resume an interrupted workflow without creating duplicate tasks, satisfying the requirement for idempotent retry and truthful progress tracking.
+The representative CEO (단테) needs to access and restore task history directly from the D1 server to ensure continuity across sessions. This patch implements the `loadServerTaskHistory` and `refreshTaskRecordFromServer` functions in `office3d.html`, enabling the CEO to view and restore past tasks, including their audit trails and representative decisions, directly from the server.
 

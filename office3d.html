@@ -662,7 +662,7 @@ async function loadServerTaskHistory(){
   const response=await fetch('https://ai-office-api.creditor5120.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiToken,'X-Representative-Authorization':'Bearer '+representativeToken},body:JSON.stringify({action:'get_recent_tasks',limit:20})});
   const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){throw new Error(raw||'서버 업무 목록을 해석할 수 없습니다.')}
   if(!response.ok)throw new Error(data.error||'서버 업무 목록 조회에 실패했습니다.');
-  if(requestId!==serverTaskHistoryRequest||selected?.userData?.person?.id!=='CEO')return;
+  if(requestId!==serverTaskHistoryRequest)return;
   if(!Array.isArray(data.tasks))throw new Error('서버 업무 목록 형식이 올바르지 않습니다.');
   serverTaskHistoryCache=data.tasks.filter(item=>item&&typeof item.taskId==='string'&&item.taskId).map(item=>({
    taskId:item.taskId,task:String(item.task||'업무 내용 미기재'),savedAt:item.createdAt||item.updatedAt||'',
